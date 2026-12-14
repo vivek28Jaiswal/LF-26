@@ -1,6 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { DotsSixVertical, Globe, ListBullets, Moon } from '@phosphor-icons/react'
+import {
+  DotsSixVertical,
+  Globe,
+  ListBullets,
+  Moon,
+  X,
+} from '@phosphor-icons/react'
 
 function getBerlinTime() {
   return new Date().toLocaleTimeString('en-GB', {
@@ -12,15 +18,42 @@ function getBerlinTime() {
   })
 }
 
+const MENU_ITEMS = [
+  { label: 'Home', target: '#hero' },
+  { label: 'About', target: '#about' },
+  { label: 'Philosophy', target: '#philosophy' },
+  { label: 'Selected Works', target: '#works' },
+]
+
+const OTHER_ITEMS = [
+  { label: 'Contact', href: 'mailto:hello@lukasfischer.de' },
+  { label: 'Imprint', href: '#imprint' },
+  { label: 'Privacy Policy', href: '#privacy' },
+]
+
+const SOCIAL_ITEMS = [
+  { label: 'Instagram', href: '#insta' },
+  { label: 'X', href: '#x' },
+  { label: 'Behance', href: '#behance' },
+]
+
 export default function Navbar({
   isWorksActive = false,
   viewMode = 'collage',
   onChangeViewMode,
 }) {
   const [time, setTime] = useState(getBerlinTime)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+
+  const navWrapRef = useRef(null)
+  const dropdownRef = useRef(null)
   const menuLayerRef = useRef(null)
   const worksLayerRef = useRef(null)
+  const menuLabelRef = useRef(null)
+  const closeLabelRef = useRef(null)
   const isFirstRender = useRef(true)
+  const isFirstToggleRender = useRef(true)
+  const isFirstDropdownRender = useRef(true)
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -30,6 +63,49 @@ export default function Navbar({
     return () => clearInterval(interval)
   }, [])
 
+  // Close menu on outside click, Escape, or any scroll
+  useEffect(() => {
+    if (!isMenuOpen) return
+
+    const handlePointerDown = (e) => {
+      if (navWrapRef.current && !navWrapRef.current.contains(e.target)) {
+        setIsMenuOpen(false)
+      }
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsMenuOpen(false)
+      }
+    }
+
+    const handleScroll = () => {
+      setIsMenuOpen(false)
+    }
+
+    window.addEventListener('pointerdown', handlePointerDown)
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    window.addEventListener('wheel', handleScroll, { passive: true })
+    window.addEventListener('touchmove', handleScroll, { passive: true })
+
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown)
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('wheel', handleScroll)
+      window.removeEventListener('touchmove', handleScroll)
+    }
+  }, [isMenuOpen])
+
+  // Close dropdown automatically if user scrolls into Works toggle mode
+  useEffect(() => {
+    if (isWorksActive && isMenuOpen) {
+      setIsMenuOpen(false)
+    }
+  }, [isWorksActive, isMenuOpen])
+
+  // Morph pill content between Menu and Floating Collage / Index
   useEffect(() => {
     const menuEl = menuLayerRef.current
     const worksEl = worksLayerRef.current
@@ -78,6 +154,139 @@ export default function Navbar({
     return () => tl.kill()
   }, [isWorksActive])
 
+  // Cutout animation for Menu <-> Close label (Awwwards Side Menu: duration 0.5, ease [0.76, 0, 0.24, 1])
+  useLayoutEffect(() => {
+    const menuLabel = menuLabelRef.current
+    const closeLabel = closeLabelRef.current
+    if (!menuLabel || !closeLabel) return
+
+    if (isFirstToggleRender.current) {
+      isFirstToggleRender.current = false
+      gsap.set(menuLabel, { yPercent: isMenuOpen ? -115 : 0 })
+      gsap.set(closeLabel, { yPercent: isMenuOpen ? 0 : 115 })
+      return
+    }
+
+    const outEl = isMenuOpen ? menuLabel : closeLabel
+    const inEl = isMenuOpen ? closeLabel : menuLabel
+    const awwwardsEase = gsap.parseEase('0.76, 0, 0.24, 1')
+
+    gsap.killTweensOf([menuLabel, closeLabel])
+    gsap.set(inEl, { yPercent: 115 })
+
+    const tl = gsap.timeline()
+    tl.to(
+      outEl,
+      {
+        yPercent: -115,
+        duration: 0.5,
+        ease: awwwardsEase,
+      },
+      0
+    ).to(
+      inEl,
+      {
+        yPercent: 0,
+        duration: 0.5,
+        ease: awwwardsEase,
+      },
+      0
+    )
+
+    return () => tl.kill()
+  }, [isMenuOpen])
+
+  // Dropdown open/close animation (height morph behind pill — zero clipPath flicker)
+  useLayoutEffect(() => {
+    const dropdown = dropdownRef.current
+    if (!dropdown) return
+
+    if (isFirstDropdownRender.current) {
+      isFirstDropdownRender.current = false
+      gsap.set(dropdown, { display: 'none', height: 48, opacity: 0 })
+      return
+    }
+
+    const awwwardsEase = gsap.parseEase('0.76, 0, 0.24, 1')
+    const itemEnterEase = gsap.parseEase('0.215, 0.61, 0.355, 1')
+    const items = dropdown.querySelectorAll('.menu-reveal-item')
+    gsap.killTweensOf([dropdown, items])
+
+    if (isMenuOpen) {
+      gsap.set(dropdown, { display: 'block', height: 'auto', opacity: 1 })
+      const targetHeight = dropdown.scrollHeight
+
+      gsap.fromTo(
+        dropdown,
+        { height: 48, opacity: 0 },
+        {
+          height: targetHeight,
+          opacity: 1,
+          duration: 0.75,
+          ease: awwwardsEase,
+          onComplete: () => {
+            gsap.set(dropdown, { height: 'auto' })
+          },
+        }
+      )
+      gsap.fromTo(
+        items,
+        { yPercent: 115 },
+        {
+          yPercent: 0,
+          duration: 0.65,
+          stagger: 0.045,
+          delay: 0.35,
+          ease: itemEnterEase,
+        }
+      )
+    } else {
+      const currentHeight = dropdown.offsetHeight
+      gsap.set(dropdown, { height: currentHeight })
+
+      gsap.to(items, {
+        yPercent: -115,
+        duration: 0.42,
+        ease: awwwardsEase,
+      })
+
+      const closeTl = gsap.timeline({
+        onComplete: () => {
+          gsap.set(dropdown, { display: 'none' })
+        },
+      })
+
+      closeTl
+        .to(
+          dropdown,
+          {
+            height: 48,
+            duration: 0.75,
+            delay: 0.28,
+            ease: awwwardsEase,
+          },
+          0
+        )
+        .to(
+          dropdown,
+          {
+            opacity: 0,
+            duration: 0.22,
+            ease: 'power2.out',
+          },
+          0.82
+        )
+    }
+  }, [isMenuOpen])
+
+  const handleNavigate = (target) => {
+    setIsMenuOpen(false)
+    const el = document.querySelector(target)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' })
+    }
+  }
+
   return (
     <>
       {/* Top Hero Header (Location + Socials) */}
@@ -104,74 +313,170 @@ export default function Navbar({
         </div>
       </header>
 
-      {/* Fixed Center Morphing Pill */}
-      <nav
-        aria-label="Primary navigation"
-        className="fixed top-5 md:top-6 left-1/2 -translate-x-1/2 z-50 w-[238px] h-[36px] bg-[#0121B1] text-white rounded-full overflow-hidden select-none shadow-sm"
+      {/* Fixed Center Morphing Pill + Expandable Dropdown Card */}
+      <div
+        ref={navWrapRef}
+        className="fixed top-4 md:top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center select-none"
       >
-        {/* Default Menu State */}
+        {/* Expandable Dropdown Card Background (tight spacing, no outline, 22px gap below pill) */}
         <div
-          ref={menuLayerRef}
-          className="absolute inset-0 flex items-center justify-between pl-3 pr-1.5 will-change-transform"
+          ref={dropdownRef}
+          style={{ display: 'none' }}
+          className="w-[250px] bg-[#F3F5FC] text-[#0121B1] rounded-[22px] overflow-hidden pt-[64px] pb-4 px-4 origin-top will-change-[height,opacity]"
         >
-          <button
-            type="button"
-            className="flex items-center gap-1.5 text-[12px] md:text-[13px] font-medium cursor-pointer"
-          >
-            <DotsSixVertical size={15} weight="bold" className="opacity-70" />
-            <span>Menu</span>
-          </button>
-
-          <button
-            type="button"
-            aria-label="Toggle theme"
-            className="flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer px-1"
-          >
-            <Moon size={14} weight="regular" />
-          </button>
-
-          <div className="bg-white/15 text-white text-[11px] md:text-[12px] font-medium px-2.5 py-0.5 rounded-full tabular-nums">
-            {time}
+          {/* Section 1: Menu */}
+          <div className="overflow-hidden mb-1.5">
+            <div className="menu-reveal-item text-[10px] font-semibold text-[#0121B1]/50 will-change-transform">
+              Menu
+            </div>
           </div>
+          <ul className="space-y-0.5">
+            {MENU_ITEMS.map((item) => (
+              <li key={item.label} className="overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => handleNavigate(item.target)}
+                  className="menu-reveal-item w-full text-left text-[16px] font-bold tracking-[-0.02em] leading-[1.18] text-[#0121B1] hover:text-[#0121B1]/45 transition-colors duration-200 cursor-pointer will-change-transform"
+                >
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          {/* Divider */}
+          <div className="overflow-hidden my-3">
+            <div className="menu-reveal-item border-t border-[#0121B1]/12 will-change-transform" />
+          </div>
+
+          {/* Section 2: Other */}
+          <div className="overflow-hidden mb-1.5">
+            <div className="menu-reveal-item text-[10px] font-semibold text-[#0121B1]/50 will-change-transform">
+              Other
+            </div>
+          </div>
+          <ul className="space-y-0.5">
+            {OTHER_ITEMS.map((item) => (
+              <li key={item.label} className="overflow-hidden">
+                <a
+                  href={item.href}
+                  onClick={() => setIsMenuOpen(false)}
+                  className="menu-reveal-item block text-[12px] font-semibold leading-[1.3] text-[#0121B1] hover:text-[#0121B1]/45 transition-colors duration-200 will-change-transform"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          {/* Section 3: Social media */}
+          <div className="overflow-hidden mt-4 mb-1.5">
+            <div className="menu-reveal-item text-[10px] font-semibold text-[#0121B1]/50 will-change-transform">
+              Social media
+            </div>
+          </div>
+          <ul className="space-y-0.5">
+            {SOCIAL_ITEMS.map((item) => (
+              <li key={item.label} className="overflow-hidden">
+                <a
+                  href={item.href}
+                  onClick={() => setIsMenuOpen(false)}
+                  className="menu-reveal-item block text-[12px] font-semibold leading-[1.3] text-[#0121B1] hover:text-[#0121B1]/45 transition-colors duration-200 will-change-transform"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {/* Selected Works Toggle State */}
-        <div
-          ref={worksLayerRef}
-          role="tablist"
-          aria-label="Works view mode"
-          className="absolute inset-0 flex items-center justify-between p-1 gap-1 will-change-transform"
+        {/* Fixed-Size Pill (Always centered at top of card) */}
+        <nav
+          aria-label="Primary navigation"
+          className="absolute top-1.5 w-[238px] h-[36px] bg-[#0121B1] text-white rounded-full overflow-hidden"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'collage'}
-            onClick={() => onChangeViewMode?.('collage')}
-            className={`h-full px-3 rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
-              viewMode === 'collage'
-                ? 'bg-white/15 text-white'
-                : 'text-white/75 hover:text-white'
-            }`}
+          {/* Default Menu / Close State */}
+          <div
+            ref={menuLayerRef}
+            className="absolute inset-0 flex items-center justify-between pl-3 pr-1.5 will-change-transform"
           >
-            <Globe size={13} weight="regular" />
-            <span>Floating Collage</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'index'}
-            onClick={() => onChangeViewMode?.('index')}
-            className={`h-full px-3 rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
-              viewMode === 'index'
-                ? 'bg-white/15 text-white'
-                : 'text-white/75 hover:text-white'
-            }`}
+            <button
+              type="button"
+              aria-expanded={isMenuOpen}
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              className="relative h-[20px] w-[66px] overflow-hidden text-[12px] md:text-[13px] font-medium cursor-pointer"
+            >
+              <span
+                ref={menuLabelRef}
+                className="absolute inset-0 flex items-center gap-1.5 will-change-transform"
+              >
+                <DotsSixVertical
+                  size={15}
+                  weight="bold"
+                  className="opacity-70 shrink-0"
+                />
+                <span>Menu</span>
+              </span>
+              <span
+                ref={closeLabelRef}
+                className="absolute inset-0 flex items-center gap-1.5 will-change-transform"
+              >
+                <X size={14} weight="bold" className="opacity-85 shrink-0" />
+                <span>Close</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              aria-label="Toggle theme"
+              className="flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer px-1"
+            >
+              <Moon size={14} weight="regular" />
+            </button>
+
+            <div className="bg-white/15 text-white text-[11px] md:text-[12px] font-medium px-2.5 py-0.5 rounded-full tabular-nums">
+              {time}
+            </div>
+          </div>
+
+          {/* Selected Works Toggle State */}
+          <div
+            ref={worksLayerRef}
+            role="tablist"
+            aria-label="Works view mode"
+            className="absolute inset-0 flex items-center justify-between p-1 gap-1 will-change-transform"
           >
-            <ListBullets size={13} weight="regular" />
-            <span>Index</span>
-          </button>
-        </div>
-      </nav>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'collage'}
+              onClick={() => onChangeViewMode?.('collage')}
+              className={`h-full px-3 rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                viewMode === 'collage'
+                  ? 'bg-white/15 text-white'
+                  : 'text-white/75 hover:text-white'
+              }`}
+            >
+              <Globe size={13} weight="regular" />
+              <span>Floating Collage</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'index'}
+              onClick={() => onChangeViewMode?.('index')}
+              className={`h-full px-3 rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                viewMode === 'index'
+                  ? 'bg-white/15 text-white'
+                  : 'text-white/75 hover:text-white'
+              }`}
+            >
+              <ListBullets size={13} weight="regular" />
+              <span>Index</span>
+            </button>
+          </div>
+        </nav>
+      </div>
     </>
   )
 }

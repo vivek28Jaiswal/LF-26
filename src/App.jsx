@@ -96,7 +96,7 @@ function App() {
 
   return (
     <div className="w-full bg-[#FFFFFF] text-[#0121B1]">
-      <section className="h-screen w-full flex flex-col justify-between">
+      <section id="hero" className="h-screen w-full flex flex-col justify-between">
         <Navbar
           isWorksActive={isWorksActive}
           viewMode={viewMode}
@@ -105,9 +105,15 @@ function App() {
         <SignatureCollage onComplete={() => setIsHeroLocked(false)} />
         <FooterBar />
       </section>
-      <AboutSection />
-      <PhilosophySection />
-      <SelectedWorksSection sectionRef={worksRef} viewMode={viewMode} />
+      <div id="about">
+        <AboutSection />
+      </div>
+      <div id="philosophy">
+        <PhilosophySection />
+      </div>
+      <div id="works">
+        <SelectedWorksSection sectionRef={worksRef} viewMode={viewMode} />
+      </div>
     </div>
   )
 }
