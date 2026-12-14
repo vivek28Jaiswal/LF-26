@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { DotsSixVertical, Moon } from '@phosphor-icons/react'
 
-function getLocalTime() {
-  return new Date().toLocaleTimeString([], {
+function getBerlinTime() {
+  return new Date().toLocaleTimeString('en-GB', {
+    timeZone: 'Europe/Berlin',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -11,18 +12,18 @@ function getLocalTime() {
 }
 
 export default function Navbar() {
-  const [time, setTime] = useState(getLocalTime)
+  const [time, setTime] = useState(getBerlinTime)
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setTime(getLocalTime())
+      setTime(getBerlinTime())
     }, 1000)
 
     return () => clearInterval(interval)
   }, [])
 
   return (
-    <header className="w-full px-6 md:px-10 pt-5 md:pt-7 flex items-center justify-between select-none z-10">
+    <header className="relative w-full px-6 md:px-10 pt-5 md:pt-7 flex items-center justify-between select-none z-10">
       {/* Left: Location */}
       <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase text-[#0121B1]">
         BERLIN
@@ -31,7 +32,7 @@ export default function Navbar() {
       {/* Center: Menu Pill */}
       <nav
         aria-label="Primary navigation"
-        className="flex items-center gap-3 md:gap-4 bg-[#0121B1] text-white rounded-full pl-3 pr-1.5 py-1.5"
+        className="absolute left-1/2 -translate-x-1/2 flex items-center gap-3 md:gap-4 bg-[#0121B1] text-white rounded-full pl-3 pr-1.5 py-1.5"
       >
         <button
           type="button"
@@ -55,7 +56,7 @@ export default function Navbar() {
       </nav>
 
       {/* Right: Socials */}
-      <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase">
+      <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase whitespace-nowrap">
         <a href="#insta" className="text-[#0121B1]">
           INSTA,{' '}
         </a>

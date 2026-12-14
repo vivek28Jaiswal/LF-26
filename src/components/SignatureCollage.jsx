@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useRef } from 'react'
 import gsap from 'gsap'
 
-const SUBPATH_1 =
-  'M1251.45 274.15C1153.43 284.29 1064.51 285.07 987.026 270.51C922.026 258.81 854.946 228.39 804.246 235.15C739.506 241.13 711.686 287.41 666.706 285.59C608.466 352.41 567.126 368.01 557.506 318.61C548.406 273.63 578.566 197.19 609.766 130.37C645.386 52.8899 685.426 -4.8301 703.366 6.0899C717.146 12.8499 699.466 63.0299 674.246 115.55C640.186 187.05 589.746 266.35 550.746 283.51C444.146 330.57 358.346 327.97 212.746 313.15C129.546 304.83 28.1461 296.25 4.74609 335.25'
+// Split at the exact (666.706, 285.59) junction so the signature draws in true "lf" handwriting order:
+// 1) PATH_L (reversed: left tail -> tall loop -> junction)
+// 2) PATH_F_LOOP (junction -> bottom loop -> upper-right stem)
+// 3) PATH_F_TAIL (reversed: junction -> right sweep tail)
+const PATH_L =
+  'M666.706 285.59C608.466 352.41 567.126 368.01 557.506 318.61C548.406 273.63 578.566 197.19 609.766 130.37C645.386 52.8899 685.426 -4.8301 703.366 6.0899C717.146 12.8499 699.466 63.0299 674.246 115.55C640.186 187.05 589.746 266.35 550.746 283.51C444.146 330.57 358.346 327.97 212.746 313.15C129.546 304.83 28.1461 296.25 4.74609 335.25'
 
-const SUBPATH_2 =
+const PATH_F_LOOP =
   'M666.706 285.59C722.866 292.09 749.126 337.33 747.306 379.71C746.006 418.19 717.406 453.55 684.126 447.57C655.266 441.85 664.626 388.29 682.826 327.71C708.566 242.69 756.926 135.83 776.946 122.31'
+
+const PATH_F_TAIL =
+  'M1251.45 274.15C1153.43 284.29 1064.51 285.07 987.026 270.51C922.026 258.81 854.946 228.39 804.246 235.15C739.506 241.13 711.686 287.41 666.706 285.59'
 
 const VIEWBOX_WIDTH = 1257
 const VIEWBOX_HEIGHT = 453
@@ -27,8 +34,8 @@ function gaussian(x, center, width) {
   return Math.exp(-(d * d))
 }
 
-function getProfileForPoint(x, y, isSubpath2) {
-  if (isSubpath2) {
+function getProfileForPoint(x, y, isFLoop) {
+  if (isFLoop) {
     const stemFade = y < 220 ? Math.max(0.38, (y - 90) / 140) : 1
     const loopAccent = y > 290 && y < 380 && x < 720 ? 1.25 : 1
     return {
@@ -62,30 +69,59 @@ function getProfileForPoint(x, y, isSubpath2) {
   return { minSize, maxSize, spread }
 }
 
-function smoothstep(edge0, edge1, x) {
+function smootherstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
-  return t * t * (3 - 2 * t)
+  return t * t * t * (t * (t * 6 - 15) + 10)
+}
+
+// Pre-smooth camera rail so subpath transitions (e.g. f-loop tip -> f-tail junction) never snap
+function buildCameraRail(items, radius = 14) {
+  return items.map((_, i) => {
+    let sumX = 0
+    let sumY = 0
+    let weightSum = 0
+
+    const start = Math.max(0, i - radius)
+    const end = Math.min(items.length - 1, i + radius)
+
+    for (let j = start; j <= end; j++) {
+      const w = 1 - Math.abs(j - i) / (radius + 1)
+      sumX += items[j].leftPct * w
+      sumY += items[j].topPct * w
+      weightSum += w
+    }
+
+    return {
+      x: sumX / weightSum,
+      y: sumY / weightSum,
+    }
+  })
 }
 
 export default function SignatureCollage() {
   const stageRef = useRef(null)
   const cameraRef = useRef(null)
 
-  const items = useMemo(() => {
-    if (typeof document === 'undefined') return []
+  const { items, cameraRail } = useMemo(() => {
+    if (typeof document === 'undefined') return { items: [], cameraRail: [] }
 
     const svgNS = 'http://www.w3.org/2000/svg'
-    const p1 = document.createElementNS(svgNS, 'path')
-    const p2 = document.createElementNS(svgNS, 'path')
-    p1.setAttribute('d', SUBPATH_1)
-    p2.setAttribute('d', SUBPATH_2)
+    const pL = document.createElementNS(svgNS, 'path')
+    const pFLoop = document.createElementNS(svgNS, 'path')
+    const pFTail = document.createElementNS(svgNS, 'path')
 
-    const len1 = p1.getTotalLength()
-    const len2 = p2.getTotalLength()
-    const totalLen = len1 + len2
+    pL.setAttribute('d', PATH_L)
+    pFLoop.setAttribute('d', PATH_F_LOOP)
+    pFTail.setAttribute('d', PATH_F_TAIL)
 
-    const count1 = Math.round((len1 / totalLen) * IMAGE_COUNT)
-    const count2 = IMAGE_COUNT - count1
+    const lenL = pL.getTotalLength()
+    const lenFLoop = pFLoop.getTotalLength()
+    const lenFTail = pFTail.getTotalLength()
+    const totalLen = lenL + lenFLoop + lenFTail
+
+    const countL = Math.round((lenL / totalLen) * IMAGE_COUNT)
+    const countFLoop = Math.round((lenFLoop / totalLen) * IMAGE_COUNT)
+    const countFTail = IMAGE_COUNT - countL - countFLoop
 
     const rand = seededRandom(202614)
     const points = []
@@ -94,7 +130,7 @@ export default function SignatureCollage() {
       pathEl,
       len,
       count,
-      isSubpath2,
+      isFLoop,
       startIndex,
       reverse
     ) => {
@@ -108,7 +144,7 @@ export default function SignatureCollage() {
         const { minSize, maxSize, spread } = getProfileForPoint(
           pt.x,
           pt.y,
-          isSubpath2
+          isFLoop
         )
 
         const sizeBias = Math.pow(rand(), 1.15)
@@ -139,41 +175,42 @@ export default function SignatureCollage() {
       }
     }
 
-    samplePath(p1, len1, count1, false, 0, true)
-    samplePath(p2, len2, count2, true, count1, false)
+    samplePath(pL, lenL, countL, false, 0, true)
+    samplePath(pFLoop, lenFLoop, countFLoop, true, countL, false)
+    samplePath(pFTail, lenFTail, countFTail, false, countL + countFLoop, true)
 
-    return points
+    return {
+      items: points,
+      cameraRail: buildCameraRail(points, 16),
+    }
   }, [])
 
   useEffect(() => {
-    if (!items.length || !cameraRef.current) return
+    if (!items.length || !cameraRail.length || !cameraRef.current) return
 
     const ctx = gsap.context(() => {
       const cards = gsap.utils.toArray('.signature-card')
       const camera = cameraRef.current
       if (!cards.length || !camera) return
 
-      // Start camera focused on the opening left tail of the signature
-      let camX = items[0].leftPct
-      let camY = items[0].topPct
-      const drawDuration = 3.2
-      const totalCameraDuration = 4.2
+      let camX = cameraRail[0].x
+      let camY = cameraRail[0].y
+      const drawDuration = 3.4
+      const totalCameraDuration = 4.9
       const tracker = { progress: 0 }
+      const initScale = 2.65
 
-      // Initial camera pose
-      const initScale = 1.95
       gsap.set(camera, {
         scale: initScale,
-        xPercent: (50 - camX) * initScale * 0.85,
-        yPercent: (50 - camY) * initScale * 0.85,
+        xPercent: (50 - camX) * initScale * 0.95,
+        yPercent: (50 - camY) * initScale * 0.95,
         force3D: true,
       })
 
-      // 1. Sequentially reveal images along the signature curve
       gsap.fromTo(
         cards,
         {
-          autoAlpha: 0,
+          opacity: 0,
           scale: 0.35,
           xPercent: -50,
           yPercent: -50,
@@ -181,7 +218,7 @@ export default function SignatureCollage() {
           rotation: (i) => items[i].rotation - 10,
         },
         {
-          autoAlpha: 1,
+          opacity: 1,
           scale: 1,
           xPercent: -50,
           yPercent: -50,
@@ -197,8 +234,6 @@ export default function SignatureCollage() {
         }
       )
 
-      // 2. Smooth Steadicam-style camera follow along the active draw point,
-      //    then pull back smoothly to reveal the full signature
       gsap.to(tracker, {
         progress: 1,
         duration: totalCameraDuration,
@@ -208,24 +243,26 @@ export default function SignatureCollage() {
             1,
             tracker.progress / (drawDuration / totalCameraDuration)
           )
-          const exactIdx = drawP * (items.length - 1)
+          const exactIdx = drawP * (cameraRail.length - 1)
           const i0 = Math.floor(exactIdx)
-          const i1 = Math.min(items.length - 1, i0 + 1)
+          const i1 = Math.min(cameraRail.length - 1, i0 + 1)
           const frac = exactIdx - i0
 
-          const targetX =
-            items[i0].leftPct + (items[i1].leftPct - items[i0].leftPct) * frac
-          const targetY =
-            items[i0].topPct + (items[i1].topPct - items[i0].topPct) * frac
+          const strokeX =
+            cameraRail[i0].x + (cameraRail[i1].x - cameraRail[i0].x) * frac
+          const strokeY =
+            cameraRail[i0].y + (cameraRail[i1].y - cameraRail[i0].y) * frac
 
-          // Smooth exponential follow so subpath transitions glide without snapping
-          camX += (targetX - camX) * 0.085
-          camY += (targetY - camY) * 0.085
+          const pullBack = smootherstep(0.62, 1, tracker.progress)
+          const blendedTargetX = strokeX + (50 - strokeX) * pullBack
+          const blendedTargetY = strokeY + (50 - strokeY) * pullBack
 
-          // Pull back to full view during the final phase (0.72 -> 1.0)
-          const pullBack = smoothstep(0.72, 1, tracker.progress)
+          const followLerp = 0.085 - pullBack * 0.025
+          camX += (blendedTargetX - camX) * followLerp
+          camY += (blendedTargetY - camY) * followLerp
+
           const currentScale = initScale - (initScale - 1) * pullBack
-          const followWeight = (1 - pullBack) * 0.85
+          const followWeight = (1 - pullBack * 0.9) * 0.95
 
           gsap.set(camera, {
             scale: currentScale,
@@ -238,7 +275,7 @@ export default function SignatureCollage() {
     }, stageRef)
 
     return () => ctx.revert()
-  }, [items])
+  }, [items, cameraRail])
 
   return (
     <div
@@ -259,7 +296,7 @@ export default function SignatureCollage() {
             loading="eager"
             decoding="async"
             draggable={false}
-            className="signature-card absolute object-cover select-none bg-[#0121B1]/5 opacity-0 will-change-transform"
+            className="signature-card absolute object-cover select-none bg-[#0121B1]/5 opacity-0"
             style={{
               left: `${item.leftPct}%`,
               top: `${item.topPct}%`,
