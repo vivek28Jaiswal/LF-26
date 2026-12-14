@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import lukasDp from '../assets/lukasdp.png'
+import { createFullscreenProgram, loadImageTexture } from '../utils/webgl'
 
 const VERTEX_SHADER = `
   attribute vec2 aPosition;
@@ -75,24 +76,12 @@ const HAIR_NODES_INIT = [
   { x: 0.46, y: 0.36, k: 26, c: 3.4, m: 1.0, phase: 0.2 }, // left mid curls
   { x: 0.49, y: 0.27, k: 24, c: 3.2, m: 1.1, phase: 0.9 }, // upper-left curls
   { x: 0.59, y: 0.21, k: 22, c: 3.0, m: 1.2, phase: 1.6 }, // top-left crown
-  { x: 0.71, y: 0.20, k: 23, c: 3.1, m: 1.15, phase: 2.3 }, // top-right crown
+  { x: 0.71, y: 0.2, k: 23, c: 3.1, m: 1.15, phase: 2.3 }, // top-right crown
   { x: 0.82, y: 0.25, k: 25, c: 3.3, m: 1.05, phase: 3.0 }, // upper-right curls
   { x: 0.88, y: 0.35, k: 27, c: 3.5, m: 0.95, phase: 3.8 }, // right outer curls
   { x: 0.85, y: 0.46, k: 29, c: 3.6, m: 0.9, phase: 4.5 }, // lower-right curls
   { x: 0.47, y: 0.46, k: 28, c: 3.5, m: 0.95, phase: 5.1 }, // lower-left curls
 ]
-
-function compileShader(gl, type, source) {
-  const shader = gl.createShader(type)
-  if (!shader) return null
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader)
-    return null
-  }
-  return shader
-}
 
 export default function AboutSection() {
   const sectionRef = useRef(null)
@@ -152,49 +141,22 @@ export default function AboutSection() {
     })
     if (!gl) return
 
-    const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER)
-    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER)
-    if (!vs || !fs) return
-
-    const program = gl.createProgram()
-    if (!program) return
-    gl.attachShader(program, vs)
-    gl.attachShader(program, fs)
-    gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return
-
-    gl.useProgram(program)
-
-    const buffer = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-      gl.STATIC_DRAW
-    )
-
-    const aPos = gl.getAttribLocation(program, 'aPosition')
-    gl.enableVertexAttribArray(aPos)
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0)
+    const ctx = createFullscreenProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER)
+    if (!ctx) return
+    const { program, vs, fs, buffer } = ctx
 
     const uNodesLoc = gl.getUniformLocation(program, 'uNodes')
     const uIsDarkLoc = gl.getUniformLocation(program, 'uIsDark')
 
-    const texture = gl.createTexture()
     let imageReady = false
-
-    const img = new Image()
-    img.src = lukasDp
-    img.onload = () => {
-      gl.bindTexture(gl.TEXTURE_2D, texture)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
-      imageReady = true
-      setGlReady(true)
-    }
+    const { texture, cancel: cancelTexture } = loadImageTexture(
+      gl,
+      lukasDp,
+      () => {
+        imageReady = true
+        setGlReady(true)
+      }
+    )
 
     const resize = () => {
       const rect = wrap.getBoundingClientRect()
@@ -325,6 +287,7 @@ export default function AboutSection() {
     gsap.ticker.add(render)
 
     return () => {
+      cancelTexture()
       gsap.ticker.remove(render)
       ro.disconnect()
       section.removeEventListener('pointermove', handlePointerMove)

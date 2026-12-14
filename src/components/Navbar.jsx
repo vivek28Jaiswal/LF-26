@@ -8,35 +8,13 @@ import {
   Sun,
   X,
 } from '@phosphor-icons/react'
-
-function getBerlinTime() {
-  return new Date().toLocaleTimeString('en-GB', {
-    timeZone: 'Europe/Berlin',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
-}
-
-const MENU_ITEMS = [
-  { label: 'Home', target: '#hero' },
-  { label: 'About', target: '#about' },
-  { label: 'Philosophy', target: '#philosophy' },
-  { label: 'Selected Works', target: '#works' },
-]
-
-const OTHER_ITEMS = [
-  { label: 'Contact', href: 'mailto:hello@lukasfischer.de' },
-  { label: 'Imprint', href: '#imprint' },
-  { label: 'Privacy Policy', href: '#privacy' },
-]
-
-const SOCIAL_ITEMS = [
-  { label: 'Instagram', href: '#insta' },
-  { label: 'X', href: '#x' },
-  { label: 'Behance', href: '#behance' },
-]
+import {
+  HEADER_SOCIALS,
+  MENU_ITEMS,
+  OTHER_ITEMS,
+  SOCIAL_ITEMS,
+  getBerlinTime,
+} from '../data/navigation'
 
 export default function Navbar({
   isWorksActive = false,
@@ -299,11 +277,7 @@ export default function Navbar({
         </div>
 
         <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase whitespace-nowrap">
-          {[
-            { id: 'insta', label: 'INSTA,', href: '#insta' },
-            { id: 'x', label: 'X,', href: '#x' },
-            { id: 'behance', label: 'BEHANCE', href: '#behance' },
-          ].map((item, idx) => (
+          {HEADER_SOCIALS.map((item, idx) => (
             <a
               key={item.id}
               href={item.href}

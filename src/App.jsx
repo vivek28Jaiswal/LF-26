@@ -56,7 +56,11 @@ function App() {
         })
       : null
 
+    const handleLoad = () => ScrollTrigger.refresh()
+    window.addEventListener('load', handleLoad)
+
     return () => {
+      window.removeEventListener('load', handleLoad)
       trigger?.kill()
       gsap.ticker.remove(updateLenis)
       lenis.destroy()

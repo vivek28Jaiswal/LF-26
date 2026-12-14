@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import lukasPhoto from '../assets/lukasphoto.png'
+import { createFullscreenProgram, loadImageTexture } from '../utils/webgl'
 
 const VERTEX_SHADER = `
   attribute vec2 aPosition;
@@ -82,18 +83,6 @@ const FRAGMENT_SHADER = `
   }
 `
 
-function compileShader(gl, type, source) {
-  const shader = gl.createShader(type)
-  if (!shader) return null
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader)
-    return null
-  }
-  return shader
-}
-
 export default function PhilosophySection({ isDark = false }) {
   const sectionRef = useRef(null)
   const photoCardRef = useRef(null)
@@ -165,30 +154,9 @@ export default function PhilosophySection({ isDark = false }) {
     const gl = canvas.getContext('webgl', { alpha: false, antialias: true })
     if (!gl) return
 
-    const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER)
-    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER)
-    if (!vs || !fs) return
-
-    const program = gl.createProgram()
-    if (!program) return
-    gl.attachShader(program, vs)
-    gl.attachShader(program, fs)
-    gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return
-
-    gl.useProgram(program)
-
-    const buffer = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-      gl.STATIC_DRAW
-    )
-
-    const aPos = gl.getAttribLocation(program, 'aPosition')
-    gl.enableVertexAttribArray(aPos)
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0)
+    const ctx = createFullscreenProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER)
+    if (!ctx) return
+    const { program, vs, fs, buffer } = ctx
 
     const uProgress = gl.getUniformLocation(program, 'uProgress')
     const uResolution = gl.getUniformLocation(program, 'uResolution')
@@ -198,24 +166,19 @@ export default function PhilosophySection({ isDark = false }) {
     // Card color: crisp white (#FFFFFF) on hover takeover
     gl.uniform3f(uCardColor, 1.0, 1.0, 1.0)
 
-    const texture = gl.createTexture()
     let imageReady = false
     let imgWidth = 1
     let imgHeight = 1
 
-    const img = new Image()
-    img.src = lukasPhoto
-    img.onload = () => {
-      imgWidth = img.naturalWidth || 1
-      imgHeight = img.naturalHeight || 1
-      gl.bindTexture(gl.TEXTURE_2D, texture)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
-      imageReady = true
-    }
+    const { texture, cancel: cancelTexture } = loadImageTexture(
+      gl,
+      lukasPhoto,
+      (w, h) => {
+        imgWidth = w
+        imgHeight = h
+        imageReady = true
+      }
+    )
 
     const resize = () => {
       const rect = container.getBoundingClientRect()
@@ -245,6 +208,7 @@ export default function PhilosophySection({ isDark = false }) {
     gsap.ticker.add(render)
 
     return () => {
+      cancelTexture()
       gsap.ticker.remove(render)
       ro.disconnect()
       gl.deleteTexture(texture)
