@@ -19,8 +19,10 @@ function App() {
     return window.localStorage.getItem('lf-theme') === 'dark'
   })
   const [isHeroLocked, setIsHeroLocked] = useState(true)
+  const [isModalOpen, setIsModalOpen] = useState(false)
   const [isWorksActive, setIsWorksActive] = useState(false)
   const [viewMode, setViewMode] = useState('collage')
+  const isScrollLocked = isHeroLocked || isModalOpen
 
   useEffect(() => {
     const mode = isDark ? 'dark' : 'light'
@@ -29,11 +31,28 @@ function App() {
   }, [isDark])
 
   useEffect(() => {
-    window.scrollTo(0, 0)
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual'
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
 
-    const lenis = new Lenis()
+    const lenis = new Lenis({
+      lerp: 0.065,
+      smoothWheel: true,
+      wheelMultiplier: 0.85,
+      touchMultiplier: 1.5,
+    })
     lenisRef.current = lenis
+    lenis.scrollTo(0, { immediate: true, force: true })
     lenis.stop()
+
+    requestAnimationFrame(() => {
+      window.scrollTo(0, 0)
+      document.documentElement.scrollTop = 0
+      lenis.scrollTo(0, { immediate: true, force: true })
+    })
 
     lenis.on('scroll', ScrollTrigger.update)
 
@@ -56,11 +75,29 @@ function App() {
         })
       : null
 
-    const handleLoad = () => ScrollTrigger.refresh()
+    const handleLoad = () => {
+      window.scrollTo(0, 0)
+      lenis.scrollTo(0, { immediate: true, force: true })
+      ScrollTrigger.refresh()
+    }
+    const handleBeforeUnload = () => {
+      window.scrollTo(0, 0)
+    }
+    const handlePageShow = (e) => {
+      if (e.persisted) {
+        window.scrollTo(0, 0)
+        lenis.scrollTo(0, { immediate: true, force: true })
+      }
+    }
+
     window.addEventListener('load', handleLoad)
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    window.addEventListener('pageshow', handlePageShow)
 
     return () => {
       window.removeEventListener('load', handleLoad)
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+      window.removeEventListener('pageshow', handlePageShow)
       trigger?.kill()
       gsap.ticker.remove(updateLenis)
       lenis.destroy()
@@ -68,9 +105,9 @@ function App() {
     }
   }, [])
 
-  // Lock/unlock scroll via Lenis + input events without toggling overflow (prevents scrollbar flicker/shift)
+  // Lock/unlock scroll via Lenis + input events (Hero intro or Project modal open) without toggling overflow
   useEffect(() => {
-    if (!isHeroLocked) {
+    if (!isScrollLocked) {
       lenisRef.current?.start()
       ScrollTrigger.refresh()
       return
@@ -106,7 +143,7 @@ function App() {
       window.removeEventListener('touchmove', preventScroll)
       window.removeEventListener('keydown', preventKeyScroll)
     }
-  }, [isHeroLocked])
+  }, [isScrollLocked])
 
   return (
     <div className="w-full bg-[var(--bg-page)] text-[var(--text-main)] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
@@ -131,7 +168,11 @@ function App() {
         <PhilosophySection isDark={isDark} />
       </div>
       <div id="works">
-        <SelectedWorksSection sectionRef={worksRef} viewMode={viewMode} />
+        <SelectedWorksSection
+          sectionRef={worksRef}
+          viewMode={viewMode}
+          onModalChange={setIsModalOpen}
+        />
       </div>
     </div>
   )

@@ -11,13 +11,25 @@ import {
 export default function SelectedWorksSection({
   sectionRef,
   viewMode = 'collage',
+  onModalChange,
 }) {
   const stageRef = useRef(null)
   const cardRefs = useRef([])
   const headingLineRef = useRef(null)
   const indexHeaderRef = useRef(null)
+  const modalBackdropRef = useRef(null)
+  const modalImgWrapRef = useRef(null)
+  const modalCursorRef = useRef(null)
+  const dragDistanceRef = useRef(0)
+  const originRectRef = useRef(null)
+  const clickPosRef = useRef({ x: 0, y: 0 })
+
   const [hoveredId, setHoveredId] = useState(null)
+  const [selectedProject, setSelectedProject] = useState(null)
+  const [isCursorOnModalImg, setIsCursorOnModalImg] = useState(true)
   const hoveredRef = useRef(null)
+  const selectedRef = useRef(null)
+  const scatterRef = useRef({ value: 0 })
 
   const [captionSlots, setCaptionSlots] = useState({
     prev: null,
@@ -150,6 +162,7 @@ export default function SelectedWorksSection({
       physics.lastX = e.clientX
       physics.lastY = e.clientY
       physics.lastMoveTime = performance.now()
+      dragDistanceRef.current = 0
     }
 
     const handlePointerMove = (e) => {
@@ -168,6 +181,7 @@ export default function SelectedWorksSection({
 
       const dx = e.clientX - physics.lastX
       const dy = e.clientY - physics.lastY
+      dragDistanceRef.current += Math.hypot(dx, dy)
       physics.lastX = e.clientX
       physics.lastY = e.clientY
 
@@ -256,18 +270,26 @@ export default function SelectedWorksSection({
 
         const depthNorm = (pt.z + 1) * 0.5
         const depthCurve = Math.pow(depthNorm, 1.35)
-        const isHovered = hoveredRef.current === proj.id
+        const isSelected = selectedRef.current === proj.id
+        const scatter = scatterRef.current.value
+
+        // Gentle outward scatter when a project opens in center (not too far)
+        const radialBoost = 1 + scatter * 0.45
+        const finalX = screenX * radialBoost
+        const finalY = screenY * radialBoost
 
         const scale =
           (0.38 + depthCurve * 1.02) *
-          (isHovered ? 1.16 : 1) *
+          (1 - scatter * 0.15) *
           (0.6 + 0.4 * entrance.progress)
-        const opacity = isHovered ? 1 : 0.36 + depthCurve * 0.64
-        const zIndex = isHovered ? 80 : Math.round(10 + depthNorm * 50)
+
+        const baseOpacity = 0.36 + depthCurve * 0.64
+        const opacity = isSelected ? 0 : baseOpacity * Math.pow(Math.max(0, 1 - scatter), 0.75)
+        const zIndex = Math.round(10 + depthNorm * 50)
 
         gsap.set(el, {
-          x: screenX,
-          y: screenY,
+          x: finalX,
+          y: finalY,
           scale,
           opacity,
           zIndex,
@@ -352,6 +374,106 @@ export default function SelectedWorksSection({
     return () => tween.kill()
   }, [viewMode, activeIndexProject.id])
 
+  // Scatter surrounding globe cards outward with visible fade, and notify parent to lock scroll
+  useEffect(() => {
+    selectedRef.current = selectedProject?.id ?? null
+    onModalChange?.(Boolean(selectedProject))
+    gsap.to(scatterRef.current, {
+      value: selectedProject ? 1 : 0,
+      duration: selectedProject ? 0.48 : 0.45,
+      ease: selectedProject ? 'power3.out' : gsap.parseEase('0.16, 1, 0.3, 1'),
+    })
+  }, [selectedProject, onModalChange])
+
+  // Centered Project Modal: FLIP zoom from clicked card rect + floating "Overview" / "Close" cursor + Escape close
+  useLayoutEffect(() => {
+    if (!selectedProject) return
+
+    const imgWrap = modalImgWrapRef.current
+    const cursorEl = modalCursorRef.current
+    const enterEase = gsap.parseEase('0.16, 1, 0.3, 1')
+
+    if (imgWrap) {
+      const origin = originRectRef.current
+      const target = imgWrap.getBoundingClientRect()
+
+      if (origin && target.width > 0) {
+        const fromX =
+          origin.left + origin.width / 2 - (target.left + target.width / 2)
+        const fromY =
+          origin.top + origin.height / 2 - (target.top + target.height / 2)
+        const fromScale = origin.width / target.width
+
+        gsap.fromTo(
+          imgWrap,
+          { x: fromX, y: fromY, scale: fromScale, opacity: 1 },
+          { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.72, ease: enterEase }
+        )
+      } else {
+        gsap.fromTo(
+          imgWrap,
+          { opacity: 0, scale: 0.45 },
+          { opacity: 1, scale: 1, duration: 0.72, ease: enterEase }
+        )
+      }
+    }
+
+    if (!cursorEl) {
+      const handleKeyDown = (e) => {
+        if (e.key === 'Escape') setSelectedProject(null)
+      }
+      window.addEventListener('keydown', handleKeyDown)
+      return () => window.removeEventListener('keydown', handleKeyDown)
+    }
+
+    const pos = {
+      targetX: clickPosRef.current.x + 14,
+      targetY: clickPosRef.current.y + 16,
+      curX: clickPosRef.current.x + 14,
+      curY: clickPosRef.current.y + 16,
+    }
+
+    gsap.set(cursorEl, { x: pos.curX, y: pos.curY, force3D: true })
+
+    const updateCursor = (_, deltaTime) => {
+      const dt = Math.min(0.05, deltaTime / 1000)
+      // Frame-rate independent buttery exponential glide
+      const alpha = 1 - Math.exp(-8.5 * dt)
+      pos.curX += (pos.targetX - pos.curX) * alpha
+      pos.curY += (pos.targetY - pos.curY) * alpha
+      gsap.set(cursorEl, { x: pos.curX, y: pos.curY, force3D: true })
+    }
+
+    const handleMouseMove = (e) => {
+      pos.targetX = e.clientX + 14
+      pos.targetY = e.clientY + 16
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setSelectedProject(null)
+      }
+    }
+
+    gsap.ticker.add(updateCursor)
+    window.addEventListener('pointermove', handleMouseMove, { passive: true })
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      gsap.ticker.remove(updateCursor)
+      window.removeEventListener('pointermove', handleMouseMove)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [selectedProject])
+
+  const handleCardClick = (project, e) => {
+    if (dragDistanceRef.current > 6) return
+    originRectRef.current = e.currentTarget.getBoundingClientRect()
+    clickPosRef.current = { x: e.clientX, y: e.clientY }
+    setIsCursorOnModalImg(true)
+    setSelectedProject(project)
+  }
+
   return (
     <section
       ref={sectionRef}
@@ -385,6 +507,7 @@ export default function SelectedWorksSection({
                 }}
                 onMouseEnter={() => setHoveredId(project.id)}
                 onMouseLeave={() => setHoveredId(null)}
+                onClick={(e) => handleCardClick(project, e)}
                 className="group absolute cursor-pointer will-change-transform"
                 style={{
                   width: project.width,
@@ -397,7 +520,7 @@ export default function SelectedWorksSection({
                   loading="lazy"
                   decoding="async"
                   draggable={false}
-                  className="w-full h-full object-cover select-none bg-[var(--card-placeholder)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                  className="w-full h-full object-cover select-none bg-[var(--card-placeholder)]"
                 />
               </div>
             ))}
@@ -460,6 +583,12 @@ export default function SelectedWorksSection({
                 key={project.id}
                 onMouseEnter={() => setHoveredId(project.id)}
                 onMouseLeave={() => setHoveredId(null)}
+                onClick={(e) => {
+                  originRectRef.current = e.currentTarget.getBoundingClientRect()
+                  clickPosRef.current = { x: e.clientX, y: e.clientY }
+                  setIsCursorOnModalImg(true)
+                  setSelectedProject(project)
+                }}
                 className="group relative aspect-[4/3.6] overflow-hidden bg-[var(--card-placeholder)] cursor-pointer"
               >
                 <img
@@ -468,7 +597,7 @@ export default function SelectedWorksSection({
                   loading="lazy"
                   decoding="async"
                   draggable={false}
-                  className="w-full h-full object-cover select-none transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                  className="w-full h-full object-cover select-none"
                 />
               </div>
             ))}
@@ -519,6 +648,48 @@ export default function SelectedWorksSection({
           ))}
         </div>
       </div>
+      )}
+
+      {/* Centered Project Lightbox Modal with "Overview" / "Close" Cursor */}
+      {selectedProject && (
+        <div
+          ref={modalBackdropRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedProject.title}
+          onClick={() => setSelectedProject(null)}
+          onMouseEnter={() => setIsCursorOnModalImg(false)}
+          className="fixed inset-0 z-[60] bg-transparent flex items-center justify-center cursor-pointer select-none"
+        >
+          <div
+            ref={modalImgWrapRef}
+            onClick={(e) => e.stopPropagation()}
+            onMouseEnter={(e) => {
+              e.stopPropagation()
+              setIsCursorOnModalImg(true)
+            }}
+            onMouseLeave={() => setIsCursorOnModalImg(false)}
+            className="relative w-[78vw] max-w-[390px] aspect-[3/4] overflow-hidden bg-[var(--card-placeholder)]"
+          >
+            <img
+              src={selectedProject.src}
+              alt={selectedProject.title}
+              draggable={false}
+              className="w-full h-full object-cover"
+            />
+          </div>
+
+          {/* Floating Cursor Text (no background, crisp contrast inside & outside image) */}
+          <div
+            ref={modalCursorRef}
+            aria-hidden="true"
+            className={`fixed top-0 left-0 pointer-events-none z-[70] text-[12px] font-bold tracking-tight transition-colors duration-150 ${
+              isCursorOnModalImg ? 'text-white' : 'text-[var(--text-main)]'
+            }`}
+          >
+            {isCursorOnModalImg ? 'View Live' : 'Close'}
+          </div>
+        </div>
       )}
     </section>
   )
