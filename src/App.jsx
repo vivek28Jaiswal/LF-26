@@ -149,7 +149,7 @@ function App() {
     <div className="w-full bg-[var(--bg-page)] text-[var(--text-main)] transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
       <section
         id="hero"
-        className="relative h-screen w-full flex flex-col justify-between overflow-hidden"
+        className="relative h-dvh w-full flex flex-col justify-between overflow-hidden"
       >
         <Navbar
           isWorksActive={isWorksActive}

@@ -304,9 +304,9 @@ export default function AboutSection() {
     <section
       ref={sectionRef}
       aria-label="About Lukas Fischer"
-      className="relative min-h-screen w-full bg-[var(--bg-page)] text-[var(--text-main)] overflow-hidden flex items-end transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      className="relative min-h-dvh w-full bg-[var(--bg-page)] text-[var(--text-main)] overflow-hidden flex items-end transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
     >
-      <div className="w-full max-w-[1440px] mx-auto px-6 md:px-14 pt-24 md:pt-0 min-h-screen grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-8 md:gap-10">
+      <div className="w-full max-w-[1440px] mx-auto px-6 md:px-14 pt-24 md:pt-0 min-h-dvh grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-8 md:gap-10">
         {/* Left: Philosophy / Intro (Right-aligned like reference) */}
         <div className="md:justify-self-end text-left md:text-right self-center md:-mt-28 max-w-[320px]">
           <h2 className="text-[13px] md:text-[14px] font-bold uppercase leading-[1.2] tracking-[-0.01em]">

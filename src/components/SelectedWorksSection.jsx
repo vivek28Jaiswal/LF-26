@@ -41,13 +41,14 @@ export default function SelectedWorksSection({
   useEffect(() => {
     hoveredRef.current = hoveredId
 
+    const activeId = selectedProject?.id ?? hoveredId
     const timer = setTimeout(() => {
-      const hoveredProj = PROJECTS.find((p) => p.id === hoveredId)
-      const nextCaption = hoveredProj
+      const activeProj = PROJECTS.find((p) => p.id === activeId)
+      const nextCaption = activeProj
         ? {
-            key: `project-${hoveredProj.id}`,
-            title: `${hoveredProj.title} — ${hoveredProj.year}`,
-            body: hoveredProj.overview,
+            key: `project-${activeProj.id}`,
+            title: `${activeProj.title} — ${activeProj.year}`,
+            body: activeProj.overview,
           }
         : DEFAULT_CAPTION
 
@@ -61,7 +62,7 @@ export default function SelectedWorksSection({
     }, 35)
 
     return () => clearTimeout(timer)
-  }, [hoveredId])
+  }, [hoveredId, selectedProject])
 
   useLayoutEffect(() => {
     const outContainer = prevCaptionRef.current
@@ -478,10 +479,10 @@ export default function SelectedWorksSection({
     <section
       ref={sectionRef}
       aria-label="Selected Works"
-      className="relative min-h-screen w-full bg-[var(--bg-page)] text-[var(--text-main)] px-6 md:px-10 py-6 md:py-8 flex flex-col justify-between overflow-hidden transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      className="relative min-h-dvh w-full bg-[var(--bg-page)] text-[var(--text-main)] px-6 md:px-10 py-6 md:py-8 flex flex-col justify-between overflow-hidden transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
     >
-      {/* Top Bar: Right Heading (center pill is fixed in Navbar) */}
-      <div className="relative w-full flex items-center justify-end min-h-[40px] z-20 shrink-0">
+      {/* Top Bar: Left on mobile, Right on desktop */}
+      <div className="relative w-full flex items-center justify-start md:justify-end min-h-[40px] pt-12 md:pt-0 z-20 shrink-0">
         <h2 className="text-[20px] sm:text-[24px] md:text-[28px] font-bold uppercase tracking-[-0.02em] text-[var(--text-main)] overflow-hidden">
           <span
             ref={headingLineRef}
@@ -584,6 +585,10 @@ export default function SelectedWorksSection({
                 onMouseEnter={() => setHoveredId(project.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 onClick={(e) => {
+                  if (window.innerWidth < 768) {
+                    setHoveredId(project.id)
+                    return
+                  }
                   originRectRef.current = e.currentTarget.getBoundingClientRect()
                   clickPosRef.current = { x: e.clientX, y: e.clientY }
                   setIsCursorOnModalImg(true)
@@ -650,7 +655,7 @@ export default function SelectedWorksSection({
       </div>
       )}
 
-      {/* Centered Project Lightbox Modal with "Overview" / "Close" Cursor */}
+      {/* Centered Project Lightbox Modal (constrained to empty center space so it never overlaps headings/text) */}
       {selectedProject && (
         <div
           ref={modalBackdropRef}
@@ -659,7 +664,9 @@ export default function SelectedWorksSection({
           aria-label={selectedProject.title}
           onClick={() => setSelectedProject(null)}
           onMouseEnter={() => setIsCursorOnModalImg(false)}
-          className="fixed inset-0 z-[60] bg-transparent flex items-center justify-center cursor-pointer select-none"
+          className={`${
+            viewMode === 'collage' ? 'absolute inset-0' : 'fixed inset-0'
+          } z-[60] bg-transparent pt-28 pb-28 px-6 flex items-center justify-center cursor-pointer select-none`}
         >
           <div
             ref={modalImgWrapRef}
@@ -669,7 +676,7 @@ export default function SelectedWorksSection({
               setIsCursorOnModalImg(true)
             }}
             onMouseLeave={() => setIsCursorOnModalImg(false)}
-            className="relative w-[78vw] max-w-[390px] aspect-[3/4] overflow-hidden bg-[var(--card-placeholder)]"
+            className="relative h-[46dvh] md:h-[60dvh] max-w-[76vw] md:max-w-[390px] aspect-[3/4] overflow-hidden bg-[var(--card-placeholder)]"
           >
             <img
               src={selectedProject.src}
@@ -679,11 +686,11 @@ export default function SelectedWorksSection({
             />
           </div>
 
-          {/* Floating Cursor Text (no background, crisp contrast inside & outside image) */}
+          {/* Floating Cursor Text (desktop only — hidden on mobile/touch) */}
           <div
             ref={modalCursorRef}
             aria-hidden="true"
-            className={`fixed top-0 left-0 pointer-events-none z-[70] text-[12px] font-bold tracking-tight transition-colors duration-150 ${
+            className={`hidden md:block fixed top-0 left-0 pointer-events-none z-[70] text-[12px] font-bold tracking-tight transition-colors duration-150 ${
               isCursorOnModalImg ? 'text-white' : 'text-[var(--text-main)]'
             }`}
           >

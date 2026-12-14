@@ -270,8 +270,8 @@ export default function Navbar({
 
   return (
     <>
-      {/* Top Hero Header (Location + Socials) */}
-      <header className="relative w-full px-6 md:px-10 pt-5 md:pt-7 flex items-center justify-between select-none z-20">
+      {/* Top Hero Header (Location + Socials — hidden on mobile, visible on md+) */}
+      <header className="relative hidden md:flex w-full px-6 md:px-10 pt-5 md:pt-7 items-center justify-between select-none z-20">
         <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase text-[var(--text-main)] transition-colors duration-500">
           BERLIN
         </div>
@@ -365,14 +365,28 @@ export default function Navbar({
               </li>
             ))}
           </ul>
+
+          {/* Mobile-only Location inside Open Menu */}
+          <div className="md:hidden mt-4 pt-3 border-t border-[var(--dropdown-border)]">
+            <div className="overflow-hidden mb-1">
+              <div className="menu-reveal-item text-[10px] font-semibold opacity-50 will-change-transform">
+                Location
+              </div>
+            </div>
+            <div className="overflow-hidden">
+              <div className="menu-reveal-item text-[12px] font-bold uppercase tracking-tight text-[var(--dropdown-text)] will-change-transform">
+                BERLIN
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Fixed-Size Pill (switches to deep navy inside white dropdown when open in dark mode) */}
+        {/* Fixed-Size Pill (switches to black inside white dropdown when open in dark mode) */}
         <nav
           aria-label="Primary navigation"
           className={`absolute top-1.5 w-[238px] h-[36px] rounded-full overflow-hidden transition-colors duration-500 ${
             isDark && isMenuOpen
-              ? 'bg-[#060A1C] text-white'
+              ? 'bg-[#000000] text-white'
               : 'bg-[var(--pill-bg)] text-[var(--pill-text)]'
           }`}
         >

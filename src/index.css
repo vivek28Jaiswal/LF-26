@@ -23,19 +23,19 @@
 }
 
 :root[data-theme='dark'] {
-  --bg-page: #060A1C;
-  --text-main: #EEF2FF;
-  --text-muted: rgba(238, 242, 255, 0.28);
-  --text-soft: rgba(238, 242, 255, 0.75);
-  --border-subtle: rgba(238, 242, 255, 0.14);
-  --card-placeholder: rgba(238, 242, 255, 0.06);
+  --bg-page: #000000;
+  --text-main: #FFFFFF;
+  --text-muted: rgba(255, 255, 255, 0.28);
+  --text-soft: rgba(255, 255, 255, 0.72);
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --card-placeholder: rgba(255, 255, 255, 0.06);
   --pill-bg: #FFFFFF;
-  --pill-text: #060A1C;
-  --pill-badge: rgba(6, 10, 28, 0.1);
-  --pill-muted: rgba(6, 10, 28, 0.65);
+  --pill-text: #000000;
+  --pill-badge: rgba(0, 0, 0, 0.1);
+  --pill-muted: rgba(0, 0, 0, 0.65);
   --dropdown-bg: #FFFFFF;
-  --dropdown-text: #060A1C;
-  --dropdown-border: rgba(6, 10, 28, 0.12);
+  --dropdown-text: #000000;
+  --dropdown-border: rgba(0, 0, 0, 0.12);
 }
 
 @layer base {

@@ -289,13 +289,13 @@ export default function PhilosophySection({ isDark = false }) {
     <section
       ref={sectionRef}
       aria-label="Design philosophy and bio"
-      className={`min-h-screen w-full px-6 md:px-10 py-10 md:py-12 flex flex-col justify-between transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`min-h-dvh w-full px-6 md:px-10 py-10 md:py-12 flex flex-col justify-between transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         isDark ? 'bg-[#FFFFFF] text-[#0121B1]' : 'bg-[#0121B1] text-white'
       }`}
     >
-      {/* Top Large Heading (46px on desktop) with per-line cutout mask */}
-      <div className="max-w-[780px]">
-        <h2 className="text-[28px] sm:text-[36px] md:text-[46px] font-bold uppercase leading-[1.05] tracking-[-0.02em]">
+      {/* Top Large Heading (46px on desktop, fluid on mobile so lines never orphan-wrap) */}
+      <div className="max-w-[780px] pt-12 md:pt-0">
+        <h2 className="text-[clamp(21px,5.8vw,28px)] sm:text-[36px] md:text-[46px] font-bold uppercase leading-[1.06] tracking-[-0.02em]">
           <span className="block overflow-hidden">
             <span className="phil-heading-line block will-change-transform">
               DESIGN IS MORE THAN
