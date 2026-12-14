@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
 import { DotsSixVertical, Moon } from '@phosphor-icons/react'
 
 function getBerlinTime() {
@@ -11,8 +12,15 @@ function getBerlinTime() {
   })
 }
 
-export default function Navbar() {
+export default function Navbar({
+  isWorksActive = false,
+  viewMode = 'collage',
+  onChangeViewMode,
+}) {
   const [time, setTime] = useState(getBerlinTime)
+  const menuLayerRef = useRef(null)
+  const worksLayerRef = useRef(null)
+  const isFirstRender = useRef(true)
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -22,51 +30,141 @@ export default function Navbar() {
     return () => clearInterval(interval)
   }, [])
 
-  return (
-    <header className="fixed top-0 left-0 right-0 w-full px-6 md:px-10 pt-5 md:pt-7 flex items-center justify-between select-none z-50">
-      {/* Left: Location */}
-      <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase text-[#0121B1]">
-        BERLIN
-      </div>
+  useEffect(() => {
+    const menuEl = menuLayerRef.current
+    const worksEl = worksLayerRef.current
+    if (!menuEl || !worksEl) return
 
-      {/* Center: Menu Pill */}
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      gsap.set(menuEl, {
+        yPercent: isWorksActive ? -115 : 0,
+        pointerEvents: isWorksActive ? 'none' : 'auto',
+      })
+      gsap.set(worksEl, {
+        yPercent: isWorksActive ? 0 : 115,
+        pointerEvents: isWorksActive ? 'auto' : 'none',
+      })
+      return
+    }
+
+    const outgoing = isWorksActive ? menuEl : worksEl
+    const incoming = isWorksActive ? worksEl : menuEl
+
+    gsap.killTweensOf([menuEl, worksEl])
+
+    gsap.set(outgoing, { pointerEvents: 'none' })
+    gsap.set(incoming, { yPercent: 115, pointerEvents: 'auto' })
+
+    const tl = gsap.timeline()
+    tl.to(
+      outgoing,
+      {
+        yPercent: -115,
+        duration: 0.52,
+        ease: 'power4.inOut',
+      },
+      0
+    ).to(
+      incoming,
+      {
+        yPercent: 0,
+        duration: 0.58,
+        ease: 'expo.out',
+      },
+      0.06
+    )
+
+    return () => tl.kill()
+  }, [isWorksActive])
+
+  return (
+    <>
+      {/* Top Hero Header (Location + Socials) */}
+      <header className="relative w-full px-6 md:px-10 pt-5 md:pt-7 flex items-center justify-between select-none z-20">
+        <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase text-[#0121B1]">
+          BERLIN
+        </div>
+
+        <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase whitespace-nowrap">
+          <a href="#insta" className="text-[#0121B1]">
+            INSTA,{' '}
+          </a>
+          <a href="#x" className="text-[#0121B1]/25">
+            X,{' '}
+          </a>
+          <a href="#behance" className="text-[#0121B1]/25">
+            BEHANCE
+          </a>
+        </div>
+      </header>
+
+      {/* Fixed Center Morphing Pill */}
       <nav
         aria-label="Primary navigation"
-        className="absolute left-1/2 -translate-x-1/2 flex items-center gap-3 md:gap-4 bg-[#0121B1] text-white rounded-full pl-3 pr-1.5 py-1.5"
+        className="fixed top-5 md:top-6 left-1/2 -translate-x-1/2 z-50 w-[236px] h-[36px] bg-[#0121B1] text-white rounded-full overflow-hidden select-none shadow-sm"
       >
-        <button
-          type="button"
-          className="flex items-center gap-1.5 text-[12px] md:text-[13px] font-medium cursor-pointer"
+        {/* Default Menu State */}
+        <div
+          ref={menuLayerRef}
+          className="absolute inset-0 flex items-center justify-between pl-3 pr-1.5 will-change-transform"
         >
-          <DotsSixVertical size={15} weight="bold" className="opacity-70" />
-          <span>Menu</span>
-        </button>
+          <button
+            type="button"
+            className="flex items-center gap-1.5 text-[12px] md:text-[13px] font-medium cursor-pointer"
+          >
+            <DotsSixVertical size={15} weight="bold" className="opacity-70" />
+            <span>Menu</span>
+          </button>
 
-        <button
-          type="button"
-          aria-label="Toggle theme"
-          className="flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer px-1"
+          <button
+            type="button"
+            aria-label="Toggle theme"
+            className="flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer px-1"
+          >
+            <Moon size={14} weight="regular" />
+          </button>
+
+          <div className="bg-white/15 text-white text-[11px] md:text-[12px] font-medium px-2.5 py-0.5 rounded-full tabular-nums">
+            {time}
+          </div>
+        </div>
+
+        {/* Selected Works Toggle State */}
+        <div
+          ref={worksLayerRef}
+          role="tablist"
+          aria-label="Works view mode"
+          className="absolute inset-0 flex items-center justify-between p-1 gap-1 will-change-transform"
         >
-          <Moon size={14} weight="regular" />
-        </button>
-
-        <div className="bg-white/15 text-white text-[11px] md:text-[12px] font-medium px-2.5 py-0.5 rounded-full tabular-nums">
-          {time}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'collage'}
+            onClick={() => onChangeViewMode?.('collage')}
+            className={`flex-1 h-full rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              viewMode === 'collage'
+                ? 'bg-white/15 text-white'
+                : 'text-white/75 hover:text-white'
+            }`}
+          >
+            Floating Collage
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'index'}
+            onClick={() => onChangeViewMode?.('index')}
+            className={`px-4 h-full rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              viewMode === 'index'
+                ? 'bg-white/15 text-white'
+                : 'text-white/75 hover:text-white'
+            }`}
+          >
+            Index
+          </button>
         </div>
       </nav>
-
-      {/* Right: Socials */}
-      <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase whitespace-nowrap">
-        <a href="#insta" className="text-[#0121B1]">
-          INSTA,{' '}
-        </a>
-        <a href="#x" className="text-[#0121B1]/25">
-          X,{' '}
-        </a>
-        <a href="#behance" className="text-[#0121B1]/25">
-          BEHANCE
-        </a>
-      </div>
-    </header>
+    </>
   )
 }
