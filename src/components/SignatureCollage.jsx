@@ -98,9 +98,14 @@ function buildCameraRail(items, radius = 14) {
   })
 }
 
-export default function SignatureCollage() {
+export default function SignatureCollage({ onComplete }) {
   const stageRef = useRef(null)
   const cameraRef = useRef(null)
+  const onCompleteRef = useRef(onComplete)
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete
+  }, [onComplete])
 
   const { items, cameraRail } = useMemo(() => {
     if (typeof document === 'undefined') return { items: [], cameraRail: [] }
@@ -238,6 +243,9 @@ export default function SignatureCollage() {
         progress: 1,
         duration: totalCameraDuration,
         ease: 'none',
+        onComplete: () => {
+          onCompleteRef.current?.()
+        },
         onUpdate: () => {
           const drawP = Math.min(
             1,

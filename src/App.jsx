@@ -13,11 +13,17 @@ gsap.registerPlugin(ScrollTrigger)
 
 function App() {
   const worksRef = useRef(null)
+  const lenisRef = useRef(null)
+  const [isHeroLocked, setIsHeroLocked] = useState(true)
   const [isWorksActive, setIsWorksActive] = useState(false)
   const [viewMode, setViewMode] = useState('collage')
 
   useEffect(() => {
+    window.scrollTo(0, 0)
+
     const lenis = new Lenis()
+    lenisRef.current = lenis
+    lenis.stop()
 
     lenis.on('scroll', ScrollTrigger.update)
 
@@ -44,8 +50,28 @@ function App() {
       trigger?.kill()
       gsap.ticker.remove(updateLenis)
       lenis.destroy()
+      lenisRef.current = null
     }
   }, [])
+
+  // Lock/unlock both native scroll and Lenis until Hero signature animation completes
+  useEffect(() => {
+    if (isHeroLocked) {
+      document.documentElement.style.overflow = 'hidden'
+      document.body.style.overflow = 'hidden'
+      lenisRef.current?.stop()
+    } else {
+      document.documentElement.style.overflow = ''
+      document.body.style.overflow = ''
+      lenisRef.current?.start()
+      ScrollTrigger.refresh()
+    }
+
+    return () => {
+      document.documentElement.style.overflow = ''
+      document.body.style.overflow = ''
+    }
+  }, [isHeroLocked])
 
   return (
     <div className="w-full bg-[#FFFFFF] text-[#0121B1]">
@@ -55,7 +81,7 @@ function App() {
           viewMode={viewMode}
           onChangeViewMode={setViewMode}
         />
-        <SignatureCollage />
+        <SignatureCollage onComplete={() => setIsHeroLocked(false)} />
         <FooterBar />
       </section>
       <AboutSection />
