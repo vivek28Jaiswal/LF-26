@@ -1,6 +1,26 @@
+import { useEffect, useState } from 'react'
 import { DotsSixVertical, Moon } from '@phosphor-icons/react'
 
+function getLocalTime() {
+  return new Date().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  })
+}
+
 export default function Navbar() {
+  const [time, setTime] = useState(getLocalTime)
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTime(getLocalTime())
+    }, 1000)
+
+    return () => clearInterval(interval)
+  }, [])
+
   return (
     <header className="w-full px-6 md:px-10 pt-5 md:pt-7 flex items-center justify-between select-none z-10">
       {/* Left: Location */}
@@ -30,7 +50,7 @@ export default function Navbar() {
         </button>
 
         <div className="bg-white/15 text-white text-[11px] md:text-[12px] font-medium px-2.5 py-0.5 rounded-full tabular-nums">
-          16:11
+          {time}
         </div>
       </nav>
 
