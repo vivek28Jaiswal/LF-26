@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { DotsSixVertical, Moon } from '@phosphor-icons/react'
+import { DotsSixVertical, Globe, ListBullets, Moon } from '@phosphor-icons/react'
 
 function getBerlinTime() {
   return new Date().toLocaleTimeString('en-GB', {
@@ -102,7 +102,7 @@ export default function Navbar({
       {/* Fixed Center Morphing Pill */}
       <nav
         aria-label="Primary navigation"
-        className="fixed top-5 md:top-6 left-1/2 -translate-x-1/2 z-50 w-[236px] h-[36px] bg-[#0121B1] text-white rounded-full overflow-hidden select-none shadow-sm"
+        className="fixed top-5 md:top-6 left-1/2 -translate-x-1/2 z-50 w-[238px] h-[36px] bg-[#0121B1] text-white rounded-full overflow-hidden select-none shadow-sm"
       >
         {/* Default Menu State */}
         <div
@@ -142,26 +142,28 @@ export default function Navbar({
             role="tab"
             aria-selected={viewMode === 'collage'}
             onClick={() => onChangeViewMode?.('collage')}
-            className={`flex-1 h-full rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`h-full px-3 rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
               viewMode === 'collage'
                 ? 'bg-white/15 text-white'
                 : 'text-white/75 hover:text-white'
             }`}
           >
-            Floating Collage
+            <Globe size={13} weight="regular" />
+            <span>Floating Collage</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={viewMode === 'index'}
             onClick={() => onChangeViewMode?.('index')}
-            className={`px-4 h-full rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`h-full px-3 rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
               viewMode === 'index'
                 ? 'bg-white/15 text-white'
                 : 'text-white/75 hover:text-white'
             }`}
           >
-            Index
+            <ListBullets size={13} weight="regular" />
+            <span>Index</span>
           </button>
         </div>
       </nav>
