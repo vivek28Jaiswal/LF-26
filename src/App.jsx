@@ -5,6 +5,7 @@ import Lenis from 'lenis'
 import Navbar from './components/Navbar'
 import SignatureCollage from './components/SignatureCollage'
 import FooterBar from './components/FooterBar'
+import AboutSection from './components/AboutSection'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -28,10 +29,14 @@ function App() {
   }, [])
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-between bg-[#FFFFFF] text-[#0121B1]">
+    <div className="w-full bg-[#FFFFFF] text-[#0121B1]">
       <Navbar />
-      <SignatureCollage />
-      <FooterBar />
+      <section className="h-screen w-full flex flex-col justify-between">
+        <div className="h-14" aria-hidden="true" />
+        <SignatureCollage />
+        <FooterBar />
+      </section>
+      <AboutSection />
     </div>
   )
 }

@@ -23,7 +23,7 @@ export default function Navbar() {
   }, [])
 
   return (
-    <header className="relative w-full px-6 md:px-10 pt-5 md:pt-7 flex items-center justify-between select-none z-10">
+    <header className="fixed top-0 left-0 right-0 w-full px-6 md:px-10 pt-5 md:pt-7 flex items-center justify-between select-none z-50">
       {/* Left: Location */}
       <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase text-[#0121B1]">
         BERLIN
