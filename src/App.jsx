@@ -54,22 +54,43 @@ function App() {
     }
   }, [])
 
-  // Lock/unlock both native scroll and Lenis until Hero signature animation completes
+  // Lock/unlock scroll via Lenis + input events without toggling overflow (prevents scrollbar flicker/shift)
   useEffect(() => {
-    if (isHeroLocked) {
-      document.documentElement.style.overflow = 'hidden'
-      document.body.style.overflow = 'hidden'
-      lenisRef.current?.stop()
-    } else {
-      document.documentElement.style.overflow = ''
-      document.body.style.overflow = ''
+    if (!isHeroLocked) {
       lenisRef.current?.start()
       ScrollTrigger.refresh()
+      return
     }
 
+    lenisRef.current?.stop()
+
+    const preventScroll = (e) => {
+      e.preventDefault()
+    }
+
+    const scrollKeys = new Set([
+      'Space',
+      'ArrowDown',
+      'ArrowUp',
+      'PageDown',
+      'PageUp',
+      'Home',
+      'End',
+    ])
+    const preventKeyScroll = (e) => {
+      if (scrollKeys.has(e.code)) {
+        e.preventDefault()
+      }
+    }
+
+    window.addEventListener('wheel', preventScroll, { passive: false })
+    window.addEventListener('touchmove', preventScroll, { passive: false })
+    window.addEventListener('keydown', preventKeyScroll)
+
     return () => {
-      document.documentElement.style.overflow = ''
-      document.body.style.overflow = ''
+      window.removeEventListener('wheel', preventScroll)
+      window.removeEventListener('touchmove', preventScroll)
+      window.removeEventListener('keydown', preventKeyScroll)
     }
   }, [isHeroLocked])
 
