@@ -363,10 +363,9 @@ export default function SelectedWorksSection({
       hasLastPointer: false,
       lastX: 0,
       lastY: 0,
-      velY: 0.16,
-      velX: 0.04,
-      targetImpulseY: 0,
-      targetImpulseX: 0,
+      velY: 0.14,
+      velX: 0.02,
+      lastMoveTime: performance.now(),
     }
 
     cards.forEach((el) => {
@@ -384,9 +383,16 @@ export default function SelectedWorksSection({
       physics.hasLastPointer = true
       physics.lastX = e.clientX
       physics.lastY = e.clientY
+      physics.lastMoveTime = performance.now()
     }
 
     const handlePointerMove = (e) => {
+      if (!physics.isDragging) return
+
+      const now = performance.now()
+      const elapsed = Math.max(0.008, (now - physics.lastMoveTime) / 1000)
+      physics.lastMoveTime = now
+
       if (!physics.hasLastPointer) {
         physics.hasLastPointer = true
         physics.lastX = e.clientX
@@ -399,26 +405,31 @@ export default function SelectedWorksSection({
       physics.lastX = e.clientX
       physics.lastY = e.clientY
 
-      const sensitivity = physics.isDragging ? 0.32 : 0.09
-      physics.targetImpulseY = dx * sensitivity
-      physics.targetImpulseX = dy * sensitivity
+      // Smooth EMA velocity from actual drag speed (rad/sec) so release has real throw inertia
+      const instantVelY = Math.max(-9, Math.min(9, (dx * 0.0065) / elapsed))
+      const instantVelX = Math.max(-9, Math.min(9, (dy * 0.0065) / elapsed))
 
-      if (physics.isDragging) {
-        physics.velY = physics.targetImpulseY
-        physics.velX = physics.targetImpulseX
-      } else {
-        physics.velY += (physics.targetImpulseY - physics.velY) * 0.25
-        physics.velX += (physics.targetImpulseX - physics.velX) * 0.25
-      }
+      physics.velY += (instantVelY - physics.velY) * 0.42
+      physics.velX += (instantVelX - physics.velX) * 0.42
     }
 
     const handlePointerUp = () => {
+      if (!physics.isDragging) return
       physics.isDragging = false
+      physics.hasLastPointer = false
+
+      // If user paused before releasing, don't carry stale impulse
+      if (performance.now() - physics.lastMoveTime > 90) {
+        physics.velY *= 0.25
+        physics.velX *= 0.25
+      }
     }
 
     const handlePointerLeave = () => {
-      physics.isDragging = false
-      physics.hasLastPointer = false
+      if (physics.isDragging) {
+        physics.isDragging = false
+        physics.hasLastPointer = false
+      }
     }
 
     listenerTarget.addEventListener('pointerdown', handlePointerDown)
@@ -432,15 +443,15 @@ export default function SelectedWorksSection({
       const w = rect.width || 740
       const h = rect.height || 555
 
-      const isHoveringCard = hoveredRef.current !== null && !physics.isDragging
-
       if (!physics.isDragging) {
-        const friction = isHoveringCard ? 0.88 : 0.94
-        physics.velY *= friction
-        physics.velX *= friction
+        // Real-world exponential viscous damping: coasts smoothly for ~3s before settling
+        const damping = Math.exp(-1.35 * dt)
+        physics.velY *= damping
+        physics.velX *= damping
 
-        const ambientY = isHoveringCard ? 0.03 : 0.14
-        physics.velY += (ambientY - physics.velY) * 0.025
+        // Once nearly stopped, settle to rest (or very faint idle drift)
+        if (Math.abs(physics.velY) < 0.004) physics.velY = 0
+        if (Math.abs(physics.velX) < 0.004) physics.velX = 0
       }
 
       const dYaw = physics.velY * dt
