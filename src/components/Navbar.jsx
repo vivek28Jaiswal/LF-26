@@ -87,15 +87,20 @@ export default function Navbar({
         </div>
 
         <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase whitespace-nowrap">
-          <a href="#insta" className="text-[#0121B1]">
-            INSTA,{' '}
-          </a>
-          <a href="#x" className="text-[#0121B1]/25">
-            X,{' '}
-          </a>
-          <a href="#behance" className="text-[#0121B1]/25">
-            BEHANCE
-          </a>
+          {[
+            { id: 'insta', label: 'INSTA,', href: '#insta' },
+            { id: 'x', label: 'X,', href: '#x' },
+            { id: 'behance', label: 'BEHANCE', href: '#behance' },
+          ].map((item, idx) => (
+            <a
+              key={item.id}
+              href={item.href}
+              className="text-[#0121B1] hover:text-[#0121B1]/25 transition-colors duration-200"
+            >
+              {idx > 0 ? ' ' : ''}
+              {item.label}
+            </a>
+          ))}
         </div>
       </header>
 
