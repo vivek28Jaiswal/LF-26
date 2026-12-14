@@ -288,7 +288,7 @@ export default function SignatureCollage({ onComplete }) {
   return (
     <div
       ref={stageRef}
-      className="w-full flex-1 flex items-center justify-center px-6 md:px-14 overflow-hidden"
+      className="absolute inset-0 flex items-center justify-center px-6 md:px-14 overflow-hidden pointer-events-none z-0"
     >
       <div
         ref={cameraRef}

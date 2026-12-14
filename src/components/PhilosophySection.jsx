@@ -94,12 +94,17 @@ function compileShader(gl, type, source) {
   return shader
 }
 
-export default function PhilosophySection() {
+export default function PhilosophySection({ isDark = false }) {
   const sectionRef = useRef(null)
   const photoCardRef = useRef(null)
   const canvasRef = useRef(null)
   const progressRef = useRef({ value: 0 })
   const hoverTlRef = useRef(null)
+  const isDarkRef = useRef(isDark)
+
+  useEffect(() => {
+    isDarkRef.current = isDark
+  }, [isDark])
 
   useEffect(() => {
     const section = sectionRef.current
@@ -226,6 +231,11 @@ export default function PhilosophySection() {
 
     const render = () => {
       if (!imageReady) return
+      if (isDarkRef.current) {
+        gl.uniform3f(uCardColor, 0.004, 0.129, 0.694) // #0121B1 in dark/navy mode
+      } else {
+        gl.uniform3f(uCardColor, 1.0, 1.0, 1.0) // #FFFFFF in light mode
+      }
       gl.uniform1f(uProgress, progressRef.current.value)
       gl.uniform2f(uResolution, canvas.width, canvas.height)
       gl.uniform2f(uImageResolution, imgWidth, imgHeight)
@@ -315,11 +325,13 @@ export default function PhilosophySection() {
     <section
       ref={sectionRef}
       aria-label="Design philosophy and bio"
-      className="min-h-screen w-full bg-[#0121B1] text-white px-6 md:px-10 py-10 md:py-12 flex flex-col justify-between"
+      className={`min-h-screen w-full px-6 md:px-10 py-10 md:py-12 flex flex-col justify-between transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        isDark ? 'bg-[#FFFFFF] text-[#0121B1]' : 'bg-[#0121B1] text-white'
+      }`}
     >
       {/* Top Large Heading (46px on desktop) with per-line cutout mask */}
       <div className="max-w-[780px]">
-        <h2 className="text-[28px] sm:text-[36px] md:text-[46px] font-bold uppercase leading-[1.05] tracking-[-0.02em] text-white">
+        <h2 className="text-[28px] sm:text-[36px] md:text-[46px] font-bold uppercase leading-[1.05] tracking-[-0.02em]">
           <span className="block overflow-hidden">
             <span className="phil-heading-line block will-change-transform">
               DESIGN IS MORE THAN
@@ -361,8 +373,12 @@ export default function PhilosophySection() {
             className="absolute inset-0 w-full h-full block pointer-events-none"
           />
 
-          {/* Lookbook Editorial Card Content (White card + #0121B1 text on hover) */}
-          <div className="absolute inset-0 text-[#0121B1] p-6 md:p-8 flex flex-col justify-between pointer-events-none">
+          {/* Lookbook Editorial Card Content (Light mode: white card + blue text; Navy mode: blue card + white text) */}
+          <div
+            className={`absolute inset-0 p-6 md:p-8 flex flex-col justify-between pointer-events-none transition-colors duration-500 ${
+              isDark ? 'text-white' : 'text-[#0121B1]'
+            }`}
+          >
             {/* Top-Left: Look + Giant 26 */}
             <div>
               <div className="overflow-hidden">
@@ -395,7 +411,11 @@ export default function PhilosophySection() {
 
         {/* Right: Bio Paragraphs + LUKAS FISCHER® */}
         <div className="flex flex-col justify-between gap-10">
-          <div className="max-w-[390px] space-y-5 text-[13px] md:text-[14px] font-semibold leading-[1.35] text-white/95">
+          <div
+            className={`max-w-[390px] space-y-5 text-[13px] md:text-[14px] font-semibold leading-[1.35] transition-colors duration-500 ${
+              isDark ? 'text-[#0121B1]/90' : 'text-white/95'
+            }`}
+          >
             <p>
               an independent digital designer based in Berlin, Germany. I work
               at the intersection of design, technology and creativity, crafting
@@ -408,7 +428,7 @@ export default function PhilosophySection() {
             </p>
           </div>
 
-          <div className="text-[26px] md:text-[32px] font-bold uppercase leading-[1.02] tracking-[-0.02em] text-white">
+          <div className="text-[26px] md:text-[32px] font-bold uppercase leading-[1.02] tracking-[-0.02em]">
             <span className="block overflow-hidden">
               <span className="phil-name-line block will-change-transform">
                 LUKAS

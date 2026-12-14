@@ -20,6 +20,7 @@ const FRAGMENT_SHADER = `
 
   uniform sampler2D uTexture;
   uniform vec4 uNodes[8]; // xy = anchor UV, zw = spring-physics displacement
+  uniform float uIsDark;
 
   void main() {
     vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
@@ -56,6 +57,14 @@ const FRAGMENT_SHADER = `
 
     vec2 finalUv = clamp(uv - physicsOffset * finalWeight, 0.0, 1.0);
     vec4 finalTex = texture2D(uTexture, finalUv);
+
+    // Strip white background matte halo from semi-transparent hair edges in Dark Mode
+    if (uIsDark > 0.5 && finalTex.a > 0.0 && finalTex.a < 0.96) {
+      float a = finalTex.a;
+      vec3 unmatted = (finalTex.rgb - vec3(1.0 - a)) / max(a, 0.08);
+      finalTex.rgb = clamp(unmatted, 0.0, 1.0);
+      finalTex.a = smoothstep(0.18, 0.92, a);
+    }
 
     gl_FragColor = finalTex;
   }
@@ -169,6 +178,7 @@ export default function AboutSection() {
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0)
 
     const uNodesLoc = gl.getUniformLocation(program, 'uNodes')
+    const uIsDarkLoc = gl.getUniformLocation(program, 'uIsDark')
 
     const texture = gl.createTexture()
     let imageReady = false
@@ -305,6 +315,10 @@ export default function AboutSection() {
 
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.uniform4fv(uNodesLoc, uniformArray)
+      gl.uniform1f(
+        uIsDarkLoc,
+        document.documentElement.dataset.theme === 'dark' ? 1.0 : 0.0
+      )
       gl.drawArrays(gl.TRIANGLES, 0, 6)
     }
 
@@ -327,7 +341,7 @@ export default function AboutSection() {
     <section
       ref={sectionRef}
       aria-label="About Lukas Fischer"
-      className="relative min-h-screen w-full bg-[#FFFFFF] text-[#0121B1] overflow-hidden flex items-end"
+      className="relative min-h-screen w-full bg-[var(--bg-page)] text-[var(--text-main)] overflow-hidden flex items-end transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
     >
       <div className="w-full max-w-[1440px] mx-auto px-6 md:px-14 pt-24 md:pt-0 min-h-screen grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-8 md:gap-10">
         {/* Left: Philosophy / Intro (Right-aligned like reference) */}

@@ -6,6 +6,38 @@
   --color-brand-text: #0121B1;
 }
 
+:root {
+  --bg-page: #FFFFFF;
+  --text-main: #0121B1;
+  --text-muted: rgba(1, 33, 177, 0.28);
+  --text-soft: rgba(1, 33, 177, 0.72);
+  --border-subtle: rgba(1, 33, 177, 0.12);
+  --card-placeholder: rgba(1, 33, 177, 0.05);
+  --pill-bg: #0121B1;
+  --pill-text: #FFFFFF;
+  --pill-badge: rgba(255, 255, 255, 0.15);
+  --pill-muted: rgba(255, 255, 255, 0.75);
+  --dropdown-bg: #F3F5FC;
+  --dropdown-text: #0121B1;
+  --dropdown-border: rgba(1, 33, 177, 0.12);
+}
+
+:root[data-theme='dark'] {
+  --bg-page: #060A1C;
+  --text-main: #EEF2FF;
+  --text-muted: rgba(238, 242, 255, 0.28);
+  --text-soft: rgba(238, 242, 255, 0.75);
+  --border-subtle: rgba(238, 242, 255, 0.14);
+  --card-placeholder: rgba(238, 242, 255, 0.06);
+  --pill-bg: #FFFFFF;
+  --pill-text: #060A1C;
+  --pill-badge: rgba(6, 10, 28, 0.1);
+  --pill-muted: rgba(6, 10, 28, 0.65);
+  --dropdown-bg: #FFFFFF;
+  --dropdown-text: #060A1C;
+  --dropdown-border: rgba(6, 10, 28, 0.12);
+}
+
 @layer base {
   html {
     scrollbar-gutter: stable;
@@ -13,11 +45,13 @@
 
   html,
   body {
-    background-color: #FFFFFF;
-    color: #0121B1;
+    background-color: var(--bg-page);
+    color: var(--text-main);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 

@@ -579,11 +579,11 @@ export default function SelectedWorksSection({
     <section
       ref={sectionRef}
       aria-label="Selected Works"
-      className="relative min-h-screen w-full bg-[#FFFFFF] text-[#0121B1] px-6 md:px-10 py-6 md:py-8 flex flex-col justify-between overflow-hidden"
+      className="relative min-h-screen w-full bg-[var(--bg-page)] text-[var(--text-main)] px-6 md:px-10 py-6 md:py-8 flex flex-col justify-between overflow-hidden transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
     >
       {/* Top Bar: Right Heading (center pill is fixed in Navbar) */}
       <div className="relative w-full flex items-center justify-end min-h-[40px] z-20 shrink-0">
-        <h2 className="text-[20px] sm:text-[24px] md:text-[28px] font-bold uppercase tracking-[-0.02em] text-[#0121B1] overflow-hidden">
+        <h2 className="text-[20px] sm:text-[24px] md:text-[28px] font-bold uppercase tracking-[-0.02em] text-[var(--text-main)] overflow-hidden">
           <span
             ref={headingLineRef}
             className="block will-change-transform"
@@ -620,7 +620,7 @@ export default function SelectedWorksSection({
                   loading="lazy"
                   decoding="async"
                   draggable={false}
-                  className="w-full h-full object-cover select-none bg-[#0121B1]/5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                  className="w-full h-full object-cover select-none bg-[var(--card-placeholder)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
                 />
               </div>
             ))}
@@ -634,7 +634,7 @@ export default function SelectedWorksSection({
             className="w-full grid grid-cols-1 md:grid-cols-[1.2fr_1fr_auto] items-start gap-4 md:gap-8 pb-6 md:pb-8 shrink-0"
           >
             <div className="overflow-hidden">
-              <h3 className="index-cutout-line text-[32px] sm:text-[42px] md:text-[52px] font-bold tracking-[-0.03em] leading-[1.02] text-[#0121B1] will-change-transform">
+              <h3 className="index-cutout-line text-[32px] sm:text-[42px] md:text-[52px] font-bold tracking-[-0.03em] leading-[1.02] text-[var(--text-main)] will-change-transform">
                 {activeIndexProject.title}
                 <sup className="text-[18px] md:text-[22px] ml-0.5 font-bold">
                   °
@@ -645,14 +645,14 @@ export default function SelectedWorksSection({
             <div className="max-w-[300px] pt-1 md:pt-2">
               {wrapLines(activeIndexProject.overview, 44).map((line, i) => (
                 <div key={i} className="overflow-hidden">
-                  <p className="index-cutout-line text-[11px] md:text-[12px] font-semibold leading-[1.35] tracking-[-0.01em] text-[#0121B1]/85 will-change-transform">
+                  <p className="index-cutout-line text-[11px] md:text-[12px] font-semibold leading-[1.35] tracking-[-0.01em] text-[var(--text-soft)] will-change-transform">
                     {line}
                   </p>
                 </div>
               ))}
             </div>
 
-            <div className="hidden md:flex items-center gap-4 pt-2 text-[11px] font-bold uppercase tracking-tight text-[#0121B1]/60">
+            <div className="hidden md:flex items-center gap-4 pt-2 text-[11px] font-bold uppercase tracking-tight text-[var(--text-soft)]">
               <span className="block overflow-hidden">
                 <span className="index-cutout-line block will-change-transform">
                   {activeIndexProject.category}
@@ -668,7 +668,7 @@ export default function SelectedWorksSection({
 
           {/* Sub-row: Selected Works (18) */}
           <div className="w-full flex items-center justify-between pb-3 shrink-0">
-            <span className="text-[13px] md:text-[15px] font-bold tracking-[-0.01em] text-[#0121B1]">
+            <span className="text-[13px] md:text-[15px] font-bold tracking-[-0.01em] text-[var(--text-main)]">
               Selected Works
               <sup className="text-[10px] ml-0.5 opacity-70">
                 ({PROJECTS.length})
@@ -683,7 +683,7 @@ export default function SelectedWorksSection({
                 key={project.id}
                 onMouseEnter={() => setHoveredId(project.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className="group relative aspect-[4/3.6] overflow-hidden bg-[#0121B1]/5 cursor-pointer"
+                className="group relative aspect-[4/3.6] overflow-hidden bg-[var(--card-placeholder)] cursor-pointer"
               >
                 <img
                   src={project.src}
@@ -715,7 +715,7 @@ export default function SelectedWorksSection({
             </div>
             {wrapLines(captionSlots.prev.body).map((line, i) => (
               <div key={i} className="overflow-hidden">
-                <div className="caption-line text-[12px] md:text-[13px] font-bold leading-[1.3] tracking-[-0.01em] text-[#0121B1] will-change-transform">
+                <div className="caption-line text-[12px] md:text-[13px] font-bold leading-[1.3] tracking-[-0.01em] text-[var(--text-main)] will-change-transform">
                   {line}
                 </div>
               </div>
@@ -735,7 +735,7 @@ export default function SelectedWorksSection({
           </div>
           {wrapLines(captionSlots.current.body).map((line, i) => (
             <div key={i} className="overflow-hidden">
-              <div className="caption-line text-[12px] md:text-[13px] font-bold leading-[1.3] tracking-[-0.01em] text-[#0121B1] will-change-transform">
+              <div className="caption-line text-[12px] md:text-[13px] font-bold leading-[1.3] tracking-[-0.01em] text-[var(--text-main)] will-change-transform">
                 {line}
               </div>
             </div>

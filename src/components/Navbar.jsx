@@ -5,6 +5,7 @@ import {
   Globe,
   ListBullets,
   Moon,
+  Sun,
   X,
 } from '@phosphor-icons/react'
 
@@ -41,6 +42,8 @@ export default function Navbar({
   isWorksActive = false,
   viewMode = 'collage',
   onChangeViewMode,
+  isDark = false,
+  onToggleTheme,
 }) {
   const [time, setTime] = useState(getBerlinTime)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -291,7 +294,7 @@ export default function Navbar({
     <>
       {/* Top Hero Header (Location + Socials) */}
       <header className="relative w-full px-6 md:px-10 pt-5 md:pt-7 flex items-center justify-between select-none z-20">
-        <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase text-[#0121B1]">
+        <div className="text-[12px] md:text-[13px] font-bold tracking-tight uppercase text-[var(--text-main)] transition-colors duration-500">
           BERLIN
         </div>
 
@@ -304,7 +307,7 @@ export default function Navbar({
             <a
               key={item.id}
               href={item.href}
-              className="text-[#0121B1] hover:text-[#0121B1]/25 transition-colors duration-200"
+              className="text-[var(--text-main)] hover:text-[var(--text-muted)] transition-colors duration-200"
             >
               {idx > 0 ? ' ' : ''}
               {item.label}
@@ -322,11 +325,11 @@ export default function Navbar({
         <div
           ref={dropdownRef}
           style={{ display: 'none' }}
-          className="w-[250px] bg-[#F3F5FC] text-[#0121B1] rounded-[22px] overflow-hidden pt-[64px] pb-4 px-4 origin-top will-change-[height,opacity]"
+          className="w-[250px] bg-[var(--dropdown-bg)] text-[var(--dropdown-text)] rounded-[22px] overflow-hidden pt-[64px] pb-4 px-4 origin-top will-change-[height,opacity] transition-colors duration-500"
         >
           {/* Section 1: Menu */}
           <div className="overflow-hidden mb-1.5">
-            <div className="menu-reveal-item text-[10px] font-semibold text-[#0121B1]/50 will-change-transform">
+            <div className="menu-reveal-item text-[10px] font-semibold opacity-50 will-change-transform">
               Menu
             </div>
           </div>
@@ -336,7 +339,7 @@ export default function Navbar({
                 <button
                   type="button"
                   onClick={() => handleNavigate(item.target)}
-                  className="menu-reveal-item w-full text-left text-[16px] font-bold tracking-[-0.02em] leading-[1.18] text-[#0121B1] hover:text-[#0121B1]/45 transition-colors duration-200 cursor-pointer will-change-transform"
+                  className="menu-reveal-item w-full text-left text-[16px] font-bold tracking-[-0.02em] leading-[1.18] text-[var(--dropdown-text)] hover:opacity-45 transition-opacity duration-200 cursor-pointer will-change-transform"
                 >
                   {item.label}
                 </button>
@@ -346,12 +349,12 @@ export default function Navbar({
 
           {/* Divider */}
           <div className="overflow-hidden my-3">
-            <div className="menu-reveal-item border-t border-[#0121B1]/12 will-change-transform" />
+            <div className="menu-reveal-item border-t border-[var(--dropdown-border)] will-change-transform" />
           </div>
 
           {/* Section 2: Other */}
           <div className="overflow-hidden mb-1.5">
-            <div className="menu-reveal-item text-[10px] font-semibold text-[#0121B1]/50 will-change-transform">
+            <div className="menu-reveal-item text-[10px] font-semibold opacity-50 will-change-transform">
               Other
             </div>
           </div>
@@ -361,7 +364,7 @@ export default function Navbar({
                 <a
                   href={item.href}
                   onClick={() => setIsMenuOpen(false)}
-                  className="menu-reveal-item block text-[12px] font-semibold leading-[1.3] text-[#0121B1] hover:text-[#0121B1]/45 transition-colors duration-200 will-change-transform"
+                  className="menu-reveal-item block text-[12px] font-semibold leading-[1.3] text-[var(--dropdown-text)] hover:opacity-45 transition-opacity duration-200 will-change-transform"
                 >
                   {item.label}
                 </a>
@@ -371,7 +374,7 @@ export default function Navbar({
 
           {/* Section 3: Social media */}
           <div className="overflow-hidden mt-4 mb-1.5">
-            <div className="menu-reveal-item text-[10px] font-semibold text-[#0121B1]/50 will-change-transform">
+            <div className="menu-reveal-item text-[10px] font-semibold opacity-50 will-change-transform">
               Social media
             </div>
           </div>
@@ -381,7 +384,7 @@ export default function Navbar({
                 <a
                   href={item.href}
                   onClick={() => setIsMenuOpen(false)}
-                  className="menu-reveal-item block text-[12px] font-semibold leading-[1.3] text-[#0121B1] hover:text-[#0121B1]/45 transition-colors duration-200 will-change-transform"
+                  className="menu-reveal-item block text-[12px] font-semibold leading-[1.3] text-[var(--dropdown-text)] hover:opacity-45 transition-opacity duration-200 will-change-transform"
                 >
                   {item.label}
                 </a>
@@ -390,10 +393,14 @@ export default function Navbar({
           </ul>
         </div>
 
-        {/* Fixed-Size Pill (Always centered at top of card) */}
+        {/* Fixed-Size Pill (switches to deep navy inside white dropdown when open in dark mode) */}
         <nav
           aria-label="Primary navigation"
-          className="absolute top-1.5 w-[238px] h-[36px] bg-[#0121B1] text-white rounded-full overflow-hidden"
+          className={`absolute top-1.5 w-[238px] h-[36px] rounded-full overflow-hidden transition-colors duration-500 ${
+            isDark && isMenuOpen
+              ? 'bg-[#060A1C] text-white'
+              : 'bg-[var(--pill-bg)] text-[var(--pill-text)]'
+          }`}
         >
           {/* Default Menu / Close State */}
           <div
@@ -428,13 +435,25 @@ export default function Navbar({
 
             <button
               type="button"
-              aria-label="Toggle theme"
-              className="flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer px-1"
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              aria-pressed={isDark}
+              onClick={onToggleTheme}
+              className="flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer px-1 transition-transform duration-300 hover:rotate-12"
             >
-              <Moon size={14} weight="regular" />
+              {isDark ? (
+                <Sun size={14} weight="regular" />
+              ) : (
+                <Moon size={14} weight="regular" />
+              )}
             </button>
 
-            <div className="bg-white/15 text-white text-[11px] md:text-[12px] font-medium px-2.5 py-0.5 rounded-full tabular-nums">
+            <div
+              className={`text-[11px] md:text-[12px] font-medium px-2.5 py-0.5 rounded-full tabular-nums transition-colors duration-500 ${
+                isDark && isMenuOpen
+                  ? 'bg-white/15 text-white'
+                  : 'bg-[var(--pill-badge)] text-[var(--pill-text)]'
+              }`}
+            >
               {time}
             </div>
           </div>
@@ -453,8 +472,8 @@ export default function Navbar({
               onClick={() => onChangeViewMode?.('collage')}
               className={`h-full px-3 rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                 viewMode === 'collage'
-                  ? 'bg-white/15 text-white'
-                  : 'text-white/75 hover:text-white'
+                  ? 'bg-[var(--pill-badge)] text-[var(--pill-text)]'
+                  : 'text-[var(--pill-muted)] hover:text-[var(--pill-text)]'
               }`}
             >
               <Globe size={13} weight="regular" />
@@ -467,8 +486,8 @@ export default function Navbar({
               onClick={() => onChangeViewMode?.('index')}
               className={`h-full px-3 rounded-full text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                 viewMode === 'index'
-                  ? 'bg-white/15 text-white'
-                  : 'text-white/75 hover:text-white'
+                  ? 'bg-[var(--pill-badge)] text-[var(--pill-text)]'
+                  : 'text-[var(--pill-muted)] hover:text-[var(--pill-text)]'
               }`}
             >
               <ListBullets size={13} weight="regular" />
