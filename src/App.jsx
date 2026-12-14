@@ -19,10 +19,15 @@ function App() {
     return window.localStorage.getItem('lf-theme') === 'dark'
   })
   const [isHeroLocked, setIsHeroLocked] = useState(true)
+  const isHeroLockedRef = useRef(true)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isWorksActive, setIsWorksActive] = useState(false)
   const [viewMode, setViewMode] = useState('collage')
   const isScrollLocked = isHeroLocked || isModalOpen
+
+  useEffect(() => {
+    isHeroLockedRef.current = isHeroLocked
+  }, [isHeroLocked])
 
   useEffect(() => {
     const mode = isDark ? 'dark' : 'light'
@@ -68,9 +73,13 @@ function App() {
           trigger: worksRef.current,
           start: 'top 35%',
           end: 'bottom 35%',
-          onEnter: () => setIsWorksActive(true),
+          onEnter: () => {
+            if (!isHeroLockedRef.current) setIsWorksActive(true)
+          },
           onLeave: () => setIsWorksActive(false),
-          onEnterBack: () => setIsWorksActive(true),
+          onEnterBack: () => {
+            if (!isHeroLockedRef.current) setIsWorksActive(true)
+          },
           onLeaveBack: () => setIsWorksActive(false),
         })
       : null

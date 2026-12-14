@@ -32,9 +32,8 @@ export default function Navbar({
   const worksLayerRef = useRef(null)
   const menuLabelRef = useRef(null)
   const closeLabelRef = useRef(null)
-  const isFirstRender = useRef(true)
-  const isFirstToggleRender = useRef(true)
-  const isFirstDropdownRender = useRef(true)
+  const prevWorksActiveRef = useRef(isWorksActive)
+  const prevMenuOpenRef = useRef(isMenuOpen)
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -86,14 +85,14 @@ export default function Navbar({
     }
   }, [isWorksActive, isMenuOpen])
 
-  // Morph pill content between Menu and Floating Collage / Index
-  useEffect(() => {
+  // Morph pill content between Menu and Floating Collage / Index (StrictMode-safe)
+  useLayoutEffect(() => {
     const menuEl = menuLayerRef.current
     const worksEl = worksLayerRef.current
     if (!menuEl || !worksEl) return
 
-    if (isFirstRender.current) {
-      isFirstRender.current = false
+    if (prevWorksActiveRef.current === isWorksActive) {
+      gsap.killTweensOf([menuEl, worksEl])
       gsap.set(menuEl, {
         yPercent: isWorksActive ? -115 : 0,
         pointerEvents: isWorksActive ? 'none' : 'auto',
@@ -105,6 +104,7 @@ export default function Navbar({
       return
     }
 
+    prevWorksActiveRef.current = isWorksActive
     const outgoing = isWorksActive ? menuEl : worksEl
     const incoming = isWorksActive ? worksEl : menuEl
 
@@ -135,19 +135,20 @@ export default function Navbar({
     return () => tl.kill()
   }, [isWorksActive])
 
-  // Cutout animation for Menu <-> Close label (Awwwards Side Menu: duration 0.5, ease [0.76, 0, 0.24, 1])
+  // Cutout animation for Menu <-> Close label (StrictMode-safe)
   useLayoutEffect(() => {
     const menuLabel = menuLabelRef.current
     const closeLabel = closeLabelRef.current
     if (!menuLabel || !closeLabel) return
 
-    if (isFirstToggleRender.current) {
-      isFirstToggleRender.current = false
+    if (prevMenuOpenRef.current === isMenuOpen) {
+      gsap.killTweensOf([menuLabel, closeLabel])
       gsap.set(menuLabel, { yPercent: isMenuOpen ? -115 : 0 })
       gsap.set(closeLabel, { yPercent: isMenuOpen ? 0 : 115 })
       return
     }
 
+    prevMenuOpenRef.current = isMenuOpen
     const outEl = isMenuOpen ? menuLabel : closeLabel
     const inEl = isMenuOpen ? closeLabel : menuLabel
     const awwwardsEase = gsap.parseEase('0.76, 0, 0.24, 1')
@@ -182,8 +183,7 @@ export default function Navbar({
     const dropdown = dropdownRef.current
     if (!dropdown) return
 
-    if (isFirstDropdownRender.current) {
-      isFirstDropdownRender.current = false
+    if (!isMenuOpen && dropdown.style.display === 'none') {
       gsap.set(dropdown, { display: 'none', height: 48, opacity: 0 })
       return
     }
@@ -281,6 +281,8 @@ export default function Navbar({
             <a
               key={item.id}
               href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-[var(--text-main)] hover:text-[var(--text-muted)] transition-colors duration-200"
             >
               {idx > 0 ? ' ' : ''}
@@ -337,6 +339,8 @@ export default function Navbar({
               <li key={item.label} className="overflow-hidden">
                 <a
                   href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   onClick={() => setIsMenuOpen(false)}
                   className="menu-reveal-item block text-[12px] font-semibold leading-[1.3] text-[var(--dropdown-text)] hover:opacity-45 transition-opacity duration-200 will-change-transform"
                 >
@@ -357,6 +361,8 @@ export default function Navbar({
               <li key={item.label} className="overflow-hidden">
                 <a
                   href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   onClick={() => setIsMenuOpen(false)}
                   className="menu-reveal-item block text-[12px] font-semibold leading-[1.3] text-[var(--dropdown-text)] hover:opacity-45 transition-opacity duration-200 will-change-transform"
                 >
